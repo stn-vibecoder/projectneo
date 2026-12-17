@@ -194,3 +194,11 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Skjuler rullefeltet, men lar innholdet fortsatt rulle (f.eks. filterknapper på mobil). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

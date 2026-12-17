@@ -1,10 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { ChartColumn, CloudDownload, ExternalLink, Inbox, MapPin, Plus, Radar } from "lucide-react";
+import { ChartColumn, CloudDownload, ExternalLink, Inbox, Plus, Radar } from "lucide-react";
 import { Card, CardHeader, CompanyMark, EmptyState, PageHeader, PageSkeleton } from "@/components/ui/card";
 import { DeadlineProfile } from "@/components/charts/deadline-profile";
-import { CityIcon } from "@/components/city-icon";
 import { deadlineProfile } from "@/lib/tracker/series";
 import { buttonVariants } from "@/components/ui/button";
 import { JobMeta } from "@/components/job-meta";
@@ -14,23 +13,31 @@ import { isAdmin } from "@/lib/auth";
 import { RunAllButton } from "../sources/source-controls";
 import { WatchButton } from "@/components/watch-button";
 import { daysSince } from "@/lib/tracker/dates";
-import { isCity, isIndustry, isPeriod } from "@/lib/domain";
+import { CITIES, isIndustry, isPeriod, type City } from "@/lib/domain";
 import { cn, safeUrl } from "@/lib/utils";
 import { FeedFilters } from "./feed-filters";
 import { SaveJobButton } from "./save-job-button";
+import { CityChips } from "./city-chips";
 
 export const metadata = { title: "Stillinger" };
 
-function parseFilters(sp: Record<string, string | string[] | undefined>, allowed: string[]): Filters {
+/** «oslo,london» → gyldige byer i fast rekkefølge, eller undefined. */
+function parseCities(v: string | undefined): City[] | undefined {
+  if (!v) return undefined;
+  const wanted = v.split(",");
+  const list = CITIES.filter((c) => wanted.includes(c));
+  return list.length > 0 ? list : undefined;
+}
+
+function parseFilters(sp: Record<string, string | string[] | undefined>): Filters {
   const s = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
-  const city = s("city");
   const industry = s("industry");
   const period = s("period");
   const deadline = s("deadline");
   const sort = s("sort");
   return {
     watch: s("watch") === "1",
-    city: city && isCity(city) && allowed.includes(city) ? city : undefined,
+    cities: parseCities(s("city")),
     industry: industry === "all" ? "all" : industry && isIndustry(industry) ? industry : undefined,
     period: period && isPeriod(period) ? period : undefined,
     deadline: deadline === "7" || deadline === "30" || deadline === "none" ? deadline : undefined,
@@ -76,25 +83,15 @@ async function FeedContent({ searchParams }: PageProps<"/feed">) {
   const t = await getTranslations();
   const viewer = await getViewer();
   const signedIn = Boolean(viewer.user);
-  const prefs = { cities: viewer.cities, industries: viewer.industries };
-  const filters = parseFilters(await searchParams, prefs.cities);
+  // Uten valgte byer i Innstillinger vises alle byene.
+  const defaultCities: City[] = viewer.cities.length > 0 ? viewer.cities : [...CITIES];
+  const prefs = { industries: viewer.industries };
+  const filters = parseFilters(await searchParams);
+  const selectedCities = filters.cities ?? defaultCities;
   const [{ jobs, savedByJob, today }, watchedIds] = await Promise.all([
-    getFeed(filters, prefs.cities, prefs.industries),
+    getFeed(filters, defaultCities, prefs.industries),
     getWatchedCompanyIds(),
   ]);
-
-  if (prefs.cities.length === 0) {
-    return (
-      <>
-        <PageHeader eyebrow={t("feed.eyebrow")} title={t("feed.title")} />
-        <EmptyState icon={<MapPin />} title={t("feed.noCitiesTitle")} body={t("feed.noCitiesBody")}>
-          <Link href="/settings" className={buttonVariants()}>
-            {t("nav.settings")}
-          </Link>
-        </EmptyState>
-      </>
-    );
-  }
 
   return (
     <>
@@ -104,23 +101,7 @@ async function FeedContent({ searchParams }: PageProps<"/feed">) {
         description={
           <>
             {t("feed.subtitle")}
-            <span className="mt-3 flex flex-wrap items-center gap-1.5">
-              {prefs.cities.map((c) => (
-                <span
-                  key={c}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface py-1 pl-2 pr-3 text-xs font-medium text-foreground"
-                >
-                  <CityIcon city={c} className="text-gold" />
-                  {t(`enums.city.${c}`)}
-                </span>
-              ))}
-              <Link
-                href={signedIn ? "/settings" : "/login?next=/settings"}
-                className="ml-1 text-xs font-medium text-accent hover:underline"
-              >
-                {signedIn ? t("feed.editCities") : t("feed.signInToPersonalize")}
-              </Link>
-            </span>
+            <CityChips selected={selectedCities} defaults={defaultCities} />
           </>
         }
         actions={
@@ -134,7 +115,6 @@ async function FeedContent({ searchParams }: PageProps<"/feed">) {
         }
       />
       <FeedFilters
-        cities={prefs.cities}
         hasPreferredIndustries={prefs.industries.length > 0}
         signedIn={signedIn}
         count={jobs.length}

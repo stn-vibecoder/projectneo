@@ -286,7 +286,8 @@ export const getWatchlist = cache(async () => {
 export type FeedFilters = {
   /** Bare selskaper på watchlisten. */
   watch?: boolean;
-  city?: City;
+  /** Valgte byer. Udefinert = brukerens byer. */
+  cities?: City[];
   /** En bestemt bransje, "all" for alle, eller udefinert = brukerens valgte bransjer. */
   industry?: Industry | "all";
   period?: Period;
@@ -298,7 +299,7 @@ export type FeedFilters = {
 export async function getFeed(filters: FeedFilters, cities: City[], preferredIndustries: Industry[] = []) {
   const user = await getCurrentUser();
   const today = todayInOslo();
-  const selectedCities = filters.city ? [filters.city] : cities;
+  const selectedCities = filters.cities ?? cities;
   if (selectedCities.length === 0) {
     return { jobs: [] as JobWithCompany[], savedByJob: new Map<string, string>(), today };
   }

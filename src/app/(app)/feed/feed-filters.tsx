@@ -3,21 +3,19 @@
 import { useEffect, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ArrowUpDown, Briefcase, CalendarRange, Hourglass, MapPin, Search, Star, X } from "lucide-react";
+import { ArrowUpDown, Briefcase, CalendarRange, Hourglass, Search, Star, X } from "lucide-react";
 import { FilterMenu } from "@/components/ui/filter-menu";
-import { INDUSTRIES, PERIODS, type City } from "@/lib/domain";
+import { INDUSTRIES, PERIODS } from "@/lib/domain";
 import { cn } from "@/lib/utils";
 
 const FILTER_KEYS = ["watch", "city", "industry", "period", "deadline", "q"] as const;
 
 export function FeedFilters({
-  cities,
   hasPreferredIndustries,
   count,
   watchCount,
   signedIn,
 }: {
-  cities: City[];
   hasPreferredIndustries: boolean;
   count: number;
   watchCount: number;
@@ -119,19 +117,6 @@ export function FeedFilters({
             {t("watch.filter")}
             <span className="num text-[11px] opacity-70">{watchCount}</span>
           </button>
-        )}
-        {cities.length > 1 && (
-          <FilterMenu
-            icon={<MapPin />}
-            label={t("feed.cityAll")}
-            value={get("city")}
-            active={!!get("city")}
-            onChange={(v) => update({ city: v })}
-            options={[
-              { value: "", label: t("feed.cityAll") },
-              ...cities.map((c) => ({ value: c, label: t(`enums.city.${c}`) })),
-            ]}
-          />
         )}
         <FilterMenu
           icon={<Briefcase />}

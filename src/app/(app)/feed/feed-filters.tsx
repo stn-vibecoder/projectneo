@@ -4,12 +4,14 @@ import { useEffect, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
+  ArrowUpDown,
   Briefcase,
   CalendarRange,
   CircleHelp,
   ClipboardCheck,
   Cpu,
   Factory,
+  Hourglass,
   Landmark,
   Leaf,
   Search,
@@ -20,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { CityIcon } from "@/components/city-icon";
+import { FilterMenu, MultiFilterMenu } from "@/components/ui/filter-menu";
 import {
   CITIES,
   INDUSTRIES,
@@ -90,25 +93,6 @@ function Chip({
       {icon}
       {children}
     </button>
-  );
-}
-
-/** En rad med overskrift til venstre (over på mobil) og knapper til høyre. */
-function Row({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="grid gap-2 sm:grid-cols-[6rem_1fr] sm:items-center">
-      <span className="eyebrow text-muted">{label}</span>
-      {/* På mobil: én linje som kan sveipes sidelengs, så panelet ikke blir for høyt. */}
-      <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-        {children}
-      </div>
-    </div>
   );
 }
 
@@ -227,9 +211,12 @@ export function FeedFilters({
         )}
       </div>
 
-      {/* Filtre: én rad per type */}
-      <div className="mt-5 space-y-3">
-        <Row label={t("feed.cityFilter")}>
+      {/* Byer: knapper, siden de brukes mest */}
+      <div
+        role="group"
+        aria-label={t("feed.cityFilter")}
+        className="no-scrollbar -mx-4 mt-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+      >
           <Chip
             on={allCities}
             onClick={() =>
@@ -256,86 +243,70 @@ export function FeedFilters({
               {t(`enums.city.${c}`)}
             </Chip>
           ))}
-        </Row>
-
-        <Row label={t("feed.industryFilter")}>
-          <Chip
-            on={allIndustries}
-            onClick={() =>
-              setRequired(
-                "industry",
-                INDUSTRIES,
-                [...INDUSTRIES],
-                defaultIndustries,
-              )
-            }
-          >
-            {t("feed.all")}
-          </Chip>
-          {INDUSTRIES.map((v) => (
-            <Chip
-              key={v}
-              on={!allIndustries && industries.includes(v)}
-              icon={INDUSTRY_ICONS[v]}
-              onClick={() =>
-                setRequired(
-                  "industry",
-                  INDUSTRIES,
-                  allIndustries ? [v] : toggle(industries, v),
-                  defaultIndustries,
-                )
-              }
-            >
-              {t(`enums.industry.${v}`)}
-            </Chip>
-          ))}
-        </Row>
-
-        <Row label={t("feed.periodFilter")}>
-          <Chip
-            on={periods.length === 0}
-            onClick={() => update({ period: "" })}
-          >
-            {t("feed.all")}
-          </Chip>
-          {PERIODS.map((v) => (
-            <Chip
-              key={v}
-              on={periods.includes(v)}
-              icon={PERIOD_ICONS[v]}
-              onClick={() => {
-                const next = toggle(periods, v);
-                update({
-                  period:
-                    next.length === PERIODS.length
-                      ? ""
-                      : PERIODS.filter((x) => next.includes(x)).join(","),
-                });
-              }}
-            >
-              {t(`enums.period.${v}`)}
-            </Chip>
-          ))}
-        </Row>
-
-        <Row label={t("feed.deadlineFilter")}>
-          <Chip on={!deadline} onClick={() => update({ deadline: "" })}>
-            {t("feed.all")}
-          </Chip>
-          {(["7", "30", "none"] as const).map((v) => (
-            <Chip
-              key={v}
-              on={deadline === v}
-              onClick={() => update({ deadline: deadline === v ? "" : v })}
-            >
-              {t(`feed.deadline${v === "none" ? "None" : v}`)}
-            </Chip>
-          ))}
-        </Row>
       </div>
 
-      {/* Bunnlinje: watchlist, nullstill, antall og sortering */}
-      <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border/70 pt-4">
+      {/* Resten av filtrene som rullgardiner, med antall og sortering til høyre */}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <MultiFilterMenu
+          icon={<Briefcase />}
+          label={t("feed.industryFilter")}
+          allLabel={t("feed.allIndustries")}
+          values={industries}
+          allSelected={allIndustries}
+          active={!allIndustries}
+          options={INDUSTRIES.map((v) => ({
+            value: v,
+            label: t(`enums.industry.${v}`),
+            icon: INDUSTRY_ICONS[v],
+          }))}
+          onAll={() =>
+            setRequired("industry", INDUSTRIES, [...INDUSTRIES], defaultIndustries)
+          }
+          onToggle={(v) =>
+            setRequired(
+              "industry",
+              INDUSTRIES,
+              toggle(industries, v as Industry),
+              defaultIndustries,
+            )
+          }
+        />
+        <MultiFilterMenu
+          icon={<CalendarRange />}
+          label={t("feed.periodFilter")}
+          allLabel={t("feed.allPeriods")}
+          values={periods}
+          allSelected={periods.length === 0}
+          active={periods.length > 0}
+          options={PERIODS.map((v) => ({
+            value: v,
+            label: t(`enums.period.${v}`),
+            icon: PERIOD_ICONS[v],
+          }))}
+          onAll={() => update({ period: "" })}
+          onToggle={(v) => {
+            const next = toggle(periods, v as Period);
+            update({
+              period:
+                next.length === PERIODS.length
+                  ? ""
+                  : PERIODS.filter((x) => next.includes(x)).join(","),
+            });
+          }}
+        />
+        <FilterMenu
+          icon={<Hourglass />}
+          label={t("feed.deadlineFilter")}
+          value={deadline}
+          active={!!deadline}
+          onChange={(v) => update({ deadline: v })}
+          options={[
+            { value: "", label: t("feed.allDeadlines") },
+            { value: "7", label: t("feed.deadline7") },
+            { value: "30", label: t("feed.deadline30") },
+            { value: "none", label: t("feed.deadlineNone") },
+          ]}
+        />
         {signedIn && (
           <Chip
             on={watch}
@@ -360,33 +331,23 @@ export function FeedFilters({
           </button>
         )}
 
-        <span className="ml-auto text-[13px] font-medium tabular-nums text-foreground">
-          {t("feed.results", { count })}
-        </span>
-        {/* Sortering: hel bredde på mobil, ved siden av antallet ellers. */}
-        <div
-          role="group"
-          aria-label={t("feed.sort")}
-          className="flex h-8 w-full items-center rounded-full border border-border bg-surface p-[2px] sm:w-auto"
-        >
-          {sortOptions.map((o) => (
-            <button
-              key={o.value}
-              type="button"
-              aria-pressed={sort === o.value}
-              onClick={() =>
-                update({ sort: o.value === "deadline" ? "" : o.value })
-              }
-              className={cn(
-                "h-[26px] flex-1 whitespace-nowrap rounded-full px-3 text-[12.5px] sm:flex-none font-medium transition-colors",
-                sort === o.value
-                  ? "bg-accent text-accent-foreground"
-                  : "text-muted hover:text-foreground",
-              )}
-            >
-              {o.label}
-            </button>
-          ))}
+        <div className="ml-auto flex items-center gap-1 text-[13px]">
+          <span className="font-medium tabular-nums text-foreground">
+            {t("feed.results", { count })}
+          </span>
+          <span aria-hidden="true" className="px-1 text-border">
+            |
+          </span>
+          <FilterMenu
+            variant="ghost"
+            align="right"
+            icon={<ArrowUpDown />}
+            label={sortOptions.find((o) => o.value === sort)?.label ?? sortOptions[0].label}
+            value={sort}
+            active={false}
+            onChange={(v) => update({ sort: v === "deadline" ? "" : v })}
+            options={sortOptions}
+          />
         </div>
       </div>
     </div>

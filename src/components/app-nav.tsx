@@ -61,17 +61,20 @@ export function Sidebar({ account }: { account: Account }) {
   const canSignOut = account.mode !== "local" && account.signedIn;
   return (
     <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-5 text-sidebar-foreground lg:flex">
-      <Logo inverted />
+      {/* Toppfelt like høyt som sideoverskriften, med strek under på samme linje. */}
+      <div className="-mx-5 -mt-5 flex h-(--page-header-h) shrink-0 items-center border-b border-sidebar-border px-5">
+        <Logo inverted />
+      </div>
       {canSignIn && (
         <Link
           href="/login"
-          className="mt-7 inline-flex h-9 items-center gap-2 rounded-md bg-gold px-3 text-sm font-semibold text-sidebar transition-opacity hover:opacity-90"
+          className="mt-6 inline-flex h-9 items-center gap-2 rounded-md bg-gold px-3 text-sm font-semibold text-sidebar transition-opacity hover:opacity-90"
         >
           <LogIn className="size-4" />
           {t("signIn")}
         </Link>
       )}
-      <p className="eyebrow mt-7 mb-2 px-3 text-sidebar-muted">{t("menu")}</p>
+      <p className="eyebrow mt-6 mb-2 px-3 text-sidebar-muted">{t("menu")}</p>
       <Suspense fallback={<SidebarLinks items={items} isActive={() => false} />}>
         <ActiveLinks variant="sidebar" items={items} />
       </Suspense>

@@ -135,7 +135,7 @@
   },
   "job": {
     "newTitle": "Legg til stilling manuelt",
-    "newIntro": "Fant du en stilling et annet sted? Lim inn lenken, så prøver vi å fylle ut feltene for deg. Sjekk og rett før du lagrer.",
+    "newIntro": "Fant du en stilling et annet sted? Lim inn lenken, så fyller vi ut det vi kan.",
     "url": "Lenke til utlysningen",
     "urlPlaceholder": "https://…",
     "prefill": "Hent info",
@@ -332,6 +332,7 @@
   },
   "settings": {
     "title": "Innstillinger",
+    "intro": "Byer, bransjer, statuser og utseende.",
     "preferences": "Byer og preferanser",
     "preferencesHelp": "Styrer hvilke stillinger du ser i feeden.",
     "profile": "Profil",
@@ -475,7 +476,7 @@
   "sources": {
     "eyebrow": "Datakilder",
     "title": "Kilder",
-    "intro": "Her bestemmer du hvor appen leter etter internships. Lim inn karrieresiden til et selskap eller en jobbtavle, så finner appen ut hvordan den kan hentes. Alle kilder hentes automatisk hver 6. time mens appen kjører.",
+    "intro": "Karrieresider og jobbtavler som appen henter internships fra.",
     "runAll": "Oppdater alle",
     "running": "Henter …",
     "addTitle": "Legg til kilde",

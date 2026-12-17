@@ -10,12 +10,12 @@ async function NewJobContent() {
   const t = await getTranslations("job");
   const { prefs } = await getProfile();
   return (
-    <div className="mx-auto max-w-2xl">
+    <>
       <PageHeader eyebrow={t("eyebrow")} title={t("newTitle")} description={t("newIntro")} />
-      <Card className="p-5 sm:p-6">
+      <Card className="max-w-2xl p-5 sm:p-6">
         <ManualJobForm defaultCities={prefs.cities.length === 1 ? prefs.cities : []} />
       </Card>
-    </div>
+    </>
   );
 }
 

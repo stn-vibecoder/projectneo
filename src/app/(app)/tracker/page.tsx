@@ -34,7 +34,11 @@ async function TrackerContent({ searchParams }: PageProps<"/tracker">) {
   if (items.length === 0 && !showArchived) {
     return (
       <>
-        <PageHeader eyebrow={t("tracker.eyebrow")} title={t("tracker.title")} />
+        <PageHeader
+          eyebrow={t("tracker.eyebrow")}
+          title={t("tracker.title")}
+          description={t("tracker.count", { count: 0 })}
+        />
         <EmptyState icon={<SquareKanban />} title={t("tracker.emptyTitle")} body={t("tracker.emptyBody")}>
           <Link href="/feed" className={buttonVariants()}>
             <Briefcase />

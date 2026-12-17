@@ -381,7 +381,11 @@ async function DashboardContent() {
   if (rows.length === 0) {
     return (
       <>
-        <PageHeader eyebrow={dateline} title={t("dashboard.greeting", { name })} />
+        <PageHeader
+          eyebrow={dateline}
+          title={t("dashboard.greeting", { name })}
+          description={t("tracker.count", { count: 0 })}
+        />
         {ticker}
         {briefAndMarket}
         <EmptyState icon={<LayoutDashboard />} title={t("dashboard.emptyTitle")} body={t("dashboard.emptyBody")}>

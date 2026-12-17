@@ -45,11 +45,13 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
+    // På stor skjerm har toppfeltet fast høyde (minus main sin topp-padding), så streken
+    // under står likt på alle sider og på linje med streken under logoen i sidemenyen.
+    <div className="mb-6 flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between lg:min-h-[calc(var(--page-header-h)-1.5rem)]">
       <div className="min-w-0">
         {eyebrow && <p className="eyebrow mb-1.5 text-gold">{eyebrow}</p>}
         <h1 className="font-serif text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px]">{title}</h1>
-        {description && <p className="mt-1.5 text-sm text-muted">{description}</p>}
+        {description && <p className="mt-1.5 max-w-3xl text-sm text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
@@ -146,8 +148,12 @@ export function Skeleton({ className }: { className?: string }) {
 export function PageSkeleton() {
   return (
     <div className="space-y-4" aria-busy="true">
-      <Skeleton className="h-3 w-24" />
-      <Skeleton className="h-8 w-56" />
+      {/* Samme høyde som PageHeader, så ingenting hopper når siden er lastet. */}
+      <div className="mb-6 flex flex-col justify-end gap-2.5 border-b border-border pb-5 lg:min-h-[calc(var(--page-header-h)-1.5rem)]">
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-3.5 w-72" />
+      </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <Skeleton key={i} className="h-24" />

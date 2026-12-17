@@ -62,7 +62,7 @@ export function Sidebar({ account }: { account: Account }) {
   return (
     <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-5 text-sidebar-foreground lg:flex">
       <Logo inverted />
-      {canSignIn ? (
+      {canSignIn && (
         <Link
           href="/login"
           className="mt-7 inline-flex h-9 items-center gap-2 rounded-md bg-gold px-3 text-sm font-semibold text-sidebar transition-opacity hover:opacity-90"
@@ -70,25 +70,8 @@ export function Sidebar({ account }: { account: Account }) {
           <LogIn className="size-4" />
           {t("signIn")}
         </Link>
-      ) : (
-        <Link
-          href="/jobs/new"
-          className="mt-7 inline-flex h-9 items-center gap-2 rounded-md border border-gold/40 px-3 text-sm font-medium text-gold transition-colors hover:bg-gold/10"
-        >
-          <Plus className="size-4" />
-          {t("addJob")}
-        </Link>
       )}
-      <button
-        type="button"
-        onClick={openCommandPalette}
-        className="mt-2 inline-flex h-9 items-center gap-2 rounded-md border border-sidebar-border bg-sidebar-hover/60 px-3 text-sm text-sidebar-muted transition-colors hover:text-sidebar-foreground"
-      >
-        <Search className="size-4" />
-        <span className="flex-1 text-left">{t("search")}</span>
-        <kbd className="rounded border border-sidebar-border px-1.5 font-mono text-[10px]">⌘K</kbd>
-      </button>
-      <p className="eyebrow mt-6 mb-2 px-3 text-sidebar-muted">{t("menu")}</p>
+      <p className="eyebrow mt-7 mb-2 px-3 text-sidebar-muted">{t("menu")}</p>
       <Suspense fallback={<SidebarLinks items={items} isActive={() => false} />}>
         <ActiveLinks variant="sidebar" items={items} />
       </Suspense>

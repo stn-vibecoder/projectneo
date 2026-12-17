@@ -21,7 +21,7 @@ export function ThemeToggle({ className, inverted = false }: { className?: strin
 
   return (
     <div role="radiogroup" aria-label={t("theme")} className={cn(
-        "inline-flex rounded-md border p-0.5",
+        "inline-flex rounded-lg border p-0.5",
         inverted ? "border-sidebar-border bg-sidebar-hover" : "border-border bg-surface",
         className,
       )}>
@@ -37,7 +37,7 @@ export function ThemeToggle({ className, inverted = false }: { className?: strin
             aria-label={t(key)}
             onClick={() => setTheme(value)}
             className={cn(
-              "flex size-7 items-center justify-center rounded transition-colors",
+              "flex size-7 items-center justify-center rounded-md transition-colors",
               inverted
                 ? cn("text-sidebar-muted hover:text-sidebar-foreground", active && "bg-sidebar text-gold")
                 : cn("text-muted hover:text-foreground", active && "bg-surface-muted text-foreground"),

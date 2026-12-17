@@ -9,6 +9,7 @@
 :root {
   /* Høyden på toppfeltet (logo i sidemenyen og sideoverskriften), så strekene under står på linje. */
   --page-header-h: 8.5rem;
+  --sidebar-top-h: 7.625rem;
   --background: #f5f3ee;
   --surface: #ffffff;
   --surface-muted: #efece5;

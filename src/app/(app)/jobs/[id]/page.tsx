@@ -62,7 +62,7 @@ async function JobContent({ params }: PageProps<"/jobs/[id]">) {
           <ArrowLeft className="size-4" />
           {t("jobPage.back")}
         </Link>
-        <div className="mt-3 flex flex-col gap-4 border-b border-border pb-5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex min-w-0 items-start gap-3">
             <CompanyMark name={job.company.name} className="h-11 w-13" />
             <div className="min-w-0">

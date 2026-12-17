@@ -4,7 +4,8 @@ import { statusColor } from "@/lib/domain";
 export function Card({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn("rounded-lg border border-border bg-surface shadow-[0_1px_0_rgba(14,26,43,0.03)]", className)}
+      className={cn(// Første og siste barn arver hjørnene, så bakgrunner ikke stikker ut i de runde hjørnene.
+        "rounded-2xl border border-border bg-surface shadow-sm shadow-black/[0.03] [&>:first-child]:rounded-t-[inherit] [&>:last-child]:rounded-b-[inherit]", className)}
       {...props}
     />
   );
@@ -45,9 +46,9 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    // På stor skjerm har toppfeltet fast høyde (minus main sin topp-padding), så streken
-    // under står likt på alle sider og på linje med streken under logoen i sidemenyen.
-    <div className="mb-6 flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between lg:min-h-[calc(var(--page-header-h)-1.5rem)]">
+    // På stor skjerm har toppfeltet fast høyde (minus main sin topp-padding), så tittelen
+    // står likt på alle sider og på linje med logoen i sidemenyen.
+    <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between lg:min-h-[calc(var(--page-header-h)-1.5rem)]">
       <div className="min-w-0">
         {eyebrow && <p className="eyebrow mb-1.5 text-gold">{eyebrow}</p>}
         <h1 className="font-serif text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px]">{title}</h1>
@@ -74,7 +75,7 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center rounded-lg border border-dashed border-border bg-surface px-6 py-12 text-center",
+        "flex flex-col items-center rounded-2xl border border-dashed border-border bg-surface px-6 py-12 text-center",
         className,
       )}
     >
@@ -149,7 +150,7 @@ export function PageSkeleton() {
   return (
     <div className="space-y-4" aria-busy="true">
       {/* Samme høyde som PageHeader, så ingenting hopper når siden er lastet. */}
-      <div className="mb-6 flex flex-col justify-end gap-2.5 border-b border-border pb-5 lg:min-h-[calc(var(--page-header-h)-1.5rem)]">
+      <div className="mb-7 flex flex-col justify-end gap-2.5 lg:min-h-[calc(var(--page-header-h)-1.5rem)]">
         <Skeleton className="h-3 w-24" />
         <Skeleton className="h-8 w-56" />
         <Skeleton className="h-3.5 w-72" />

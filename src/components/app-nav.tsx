@@ -36,7 +36,7 @@ function Logo({ inverted = false }: { inverted?: boolean }) {
   const t = useTranslations("app");
   return (
     <Link href="/dashboard" className="flex items-center gap-2.5">
-      <span className="flex size-9 items-center justify-center rounded-md border border-gold/40 bg-sidebar text-gold">
+      <span className="flex size-9 items-center justify-center rounded-lg border border-gold/40 bg-sidebar text-gold">
         <Landmark className="size-[18px]" />
       </span>
       <span className="min-w-0 leading-tight">
@@ -60,26 +60,27 @@ export function Sidebar({ account }: { account: Account }) {
   const canSignIn = account.mode !== "local" && !account.signedIn;
   const canSignOut = account.mode !== "local" && account.signedIn;
   return (
-    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-5 text-sidebar-foreground lg:flex">
-      {/* Toppfelt like høyt som sideoverskriften, med strek under på samme linje. */}
-      <div className="-mx-5 -mt-5 flex h-(--page-header-h) shrink-0 items-center border-b border-sidebar-border px-5">
+    // Flytende panel med runde hjørner, litt inn fra kanten av vinduet.
+    <aside className="sticky top-3 my-3 ml-3 hidden h-[calc(100dvh-1.5rem)] w-64 shrink-0 flex-col rounded-2xl border border-sidebar-border bg-sidebar p-4 text-sidebar-foreground shadow-lg shadow-black/10 lg:flex">
+      {/* Toppfelt: høyden er satt så logoen står på linje med sidetittelen. */}
+      <div className="flex h-(--sidebar-top-h) shrink-0 items-center px-1">
         <Logo inverted />
       </div>
       {canSignIn && (
         <Link
           href="/login"
-          className="mt-6 inline-flex h-9 items-center gap-2 rounded-md bg-gold px-3 text-sm font-semibold text-sidebar transition-opacity hover:opacity-90"
+          className="mt-6 inline-flex h-9 items-center gap-2 rounded-lg bg-gold px-3 text-sm font-semibold text-sidebar transition-opacity hover:opacity-90"
         >
           <LogIn className="size-4" />
           {t("signIn")}
         </Link>
       )}
-      <p className="eyebrow mt-6 mb-2 px-3 text-sidebar-muted">{t("menu")}</p>
+      <p className="eyebrow mt-3 mb-2 px-3 text-sidebar-muted">{t("menu")}</p>
       <Suspense fallback={<SidebarLinks items={items} isActive={() => false} />}>
         <ActiveLinks variant="sidebar" items={items} />
       </Suspense>
       {canSignIn && <p className="mt-4 px-3 text-xs leading-relaxed text-sidebar-muted">{t("signInHint")}</p>}
-      <div className="mt-auto flex items-center justify-between gap-2 border-t border-sidebar-border pt-4">
+      <div className="mt-auto flex items-center justify-between gap-2 pt-4">
         <ThemeToggle inverted />
         {canSignOut && (
           <form action={signOut}>
@@ -87,7 +88,7 @@ export function Sidebar({ account }: { account: Account }) {
               type="submit"
               title={t("signOut")}
               aria-label={t("signOut")}
-              className="flex size-9 items-center justify-center rounded-md text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground"
+              className="flex size-9 items-center justify-center rounded-lg text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground"
             >
               <LogOut className="size-4" />
             </button>
@@ -111,7 +112,7 @@ export function MobileHeader({ account }: { account: Account }) {
           type="button"
           onClick={openCommandPalette}
           aria-label={t("search")}
-          className="flex size-9 items-center justify-center rounded-md text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground"
+          className="flex size-9 items-center justify-center rounded-lg text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground"
         >
           <Search className="size-[18px]" />
         </button>
@@ -165,7 +166,7 @@ function SidebarLinks({ items, isActive }: { items: Item[]; isActive: (href: str
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "relative flex h-9 items-center gap-3 rounded-md px-3 text-sm text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-foreground",
+              "relative flex h-9 items-center gap-3 rounded-lg px-3 text-sm text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-foreground",
               active && "bg-sidebar-hover font-medium text-sidebar-foreground",
             )}
           >

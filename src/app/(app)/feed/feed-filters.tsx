@@ -197,20 +197,20 @@ export function FeedFilters({
   return (
     <div
       className={cn(
-        "mb-6 rounded-2xl border border-border bg-surface shadow-sm shadow-black/[0.03] transition-opacity",
+        "mb-6 rounded-2xl border border-border bg-surface p-4 shadow-sm shadow-black/[0.03] transition-opacity sm:p-5",
         pending && "opacity-70",
       )}
     >
-      {/* Søk */}
+      {/* Søk: eget avrundet felt øverst i panelet */}
       <div className="relative flex items-center">
-        <Search className="pointer-events-none absolute left-4 size-[18px] text-muted sm:left-5" />
+        <Search className="pointer-events-none absolute left-3.5 size-[18px] text-muted" />
         <input
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder={t("feed.companyPlaceholder")}
           aria-label={t("feed.companyFilter")}
-          className="h-14 w-full rounded-t-2xl bg-transparent pl-11 pr-11 text-[15px] sm:pl-12 text-foreground placeholder:text-muted/70 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+          className="h-12 w-full rounded-xl border border-transparent bg-surface-muted pl-11 pr-11 text-[15px] text-foreground transition-colors placeholder:text-muted/70 hover:border-border focus:border-accent/50 focus:bg-surface focus:outline-none [&::-webkit-search-cancel-button]:hidden"
         />
         {q && (
           <button
@@ -220,7 +220,7 @@ export function FeedFilters({
               update({ q: "" });
             }}
             aria-label={t("feed.clearSearch")}
-            className="absolute right-3 flex size-7 sm:right-4 items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-foreground"
+            className="absolute right-2.5 flex size-7 items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-foreground"
           >
             <X className="size-4" />
           </button>
@@ -228,7 +228,7 @@ export function FeedFilters({
       </div>
 
       {/* Filtre: én rad per type */}
-      <div className="space-y-3 border-t border-border px-4 py-4 sm:px-5">
+      <div className="mt-5 space-y-3">
         <Row label={t("feed.cityFilter")}>
           <Chip
             on={allCities}
@@ -335,7 +335,7 @@ export function FeedFilters({
       </div>
 
       {/* Bunnlinje: watchlist, nullstill, antall og sortering */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-b-2xl border-t border-border bg-surface-muted/40 px-4 py-2.5 sm:px-5">
+      <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border/70 pt-4">
         {signedIn && (
           <Chip
             on={watch}

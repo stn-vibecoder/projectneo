@@ -3,20 +3,112 @@
 import { useEffect, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ArrowUpDown, Briefcase, CalendarRange, Hourglass, Search, Star, X } from "lucide-react";
-import { FilterMenu } from "@/components/ui/filter-menu";
-import { INDUSTRIES, PERIODS } from "@/lib/domain";
+import {
+  Briefcase,
+  CalendarRange,
+  CircleHelp,
+  ClipboardCheck,
+  Cpu,
+  Factory,
+  Landmark,
+  Leaf,
+  Search,
+  Shapes,
+  Snowflake,
+  Star,
+  Sun,
+  X,
+} from "lucide-react";
+import { CityIcon } from "@/components/city-icon";
+import { CITIES, INDUSTRIES, PERIODS, type City, type Industry, type Period } from "@/lib/domain";
 import { cn } from "@/lib/utils";
 
 const FILTER_KEYS = ["watch", "city", "industry", "period", "deadline", "q"] as const;
 
+const INDUSTRY_ICONS: Record<Industry, React.ReactNode> = {
+  finance: <Landmark />,
+  consulting: <Briefcase />,
+  audit: <ClipboardCheck />,
+  tech: <Cpu />,
+  industry: <Factory />,
+  other: <Shapes />,
+};
+
+const PERIOD_ICONS: Record<Period, React.ReactNode> = {
+  summer: <Sun />,
+  autumn: <Leaf />,
+  winter: <Snowflake />,
+  full_year: <CalendarRange />,
+  unknown: <CircleHelp />,
+};
+
+const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
+
+/** Én klikkbar knapp i filterpanelet. Gulltonet når den er valgt. */
+function Chip({
+  on,
+  onClick,
+  icon,
+  title,
+  children,
+}: {
+  on: boolean;
+  onClick: () => void;
+  icon?: React.ReactNode;
+  title?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      title={title}
+      className={cn(
+        "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] font-medium transition-colors [&_svg]:size-3.5 [&_svg]:shrink-0",
+        icon && "pl-2.5",
+        on
+          ? "border-gold/50 bg-gold-soft text-foreground [&_svg]:text-gold"
+          : "border-border bg-transparent text-muted hover:border-gold/40 hover:text-foreground",
+      )}
+    >
+      {icon}
+      {children}
+    </button>
+  );
+}
+
+/** En rad med overskrift til venstre (over på mobil) og knapper til høyre. */
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid gap-2 sm:grid-cols-[6rem_1fr] sm:items-center">
+      <span className="eyebrow text-muted">{label}</span>
+      <div className="flex flex-wrap gap-1.5">{children}</div>
+    </div>
+  );
+}
+
 export function FeedFilters({
-  hasPreferredIndustries,
+  cities,
+  defaultCities,
+  industries,
+  defaultIndustries,
+  periods,
+  deadline,
+  sort,
+  watch,
   count,
   watchCount,
   signedIn,
 }: {
-  hasPreferredIndustries: boolean;
+  cities: City[];
+  defaultCities: City[];
+  industries: Industry[];
+  defaultIndustries: Industry[];
+  periods: Period[];
+  deadline: string;
+  sort: string;
+  watch: boolean;
   count: number;
   watchCount: number;
   signedIn: boolean;
@@ -28,8 +120,6 @@ export function FeedFilters({
   const [pending, startTransition] = useTransition();
   const [q, setQ] = useState(params.get("q") ?? "");
 
-  const get = (k: string) => params.get(k) ?? "";
-
   function update(changes: Record<string, string>) {
     const next = new URLSearchParams(params.toString());
     for (const [k, v] of Object.entries(changes)) {
@@ -40,28 +130,33 @@ export function FeedFilters({
     startTransition(() => router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false }));
   }
 
+  /**
+   * Byer og bransjer: minst én må være valgt. Er utvalget likt standardvalget
+   * (fra Innstillinger), fjernes parameteren fra adressen.
+   */
+  function setRequired<T extends string>(key: string, all: readonly T[], value: T[], defaults: T[]) {
+    if (value.length === 0) return;
+    const ordered = all.filter((x) => value.includes(x));
+    update({ [key]: sameSet(ordered, defaults) ? "" : ordered.join(",") });
+  }
+  function toggle<T extends string>(list: T[], item: T): T[] {
+    return list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
+  }
+
   // Søk med liten forsinkelse mens man skriver.
   useEffect(() => {
-    if (q === get("q")) return;
+    if (q === (params.get("q") ?? "")) return;
     const id = setTimeout(() => update({ q: q.trim() }), 300);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
 
-  const hasFilters = FILTER_KEYS.some((k) => get(k));
-
-  const industryOptions = [
-    ...(hasPreferredIndustries
-      ? [
-          { value: "", label: t("feed.myIndustries") },
-          { value: "all", label: t("feed.allIndustries") },
-        ]
-      : [{ value: "", label: t("feed.allIndustries") }]),
-    ...INDUSTRIES.map((v) => ({ value: v, label: t(`enums.industry.${v}`) })),
-  ];
+  const hasFilters = FILTER_KEYS.some((k) => params.get(k));
+  const allCities = cities.length === CITIES.length;
+  const allIndustries = industries.length === INDUSTRIES.length;
 
   const sortOptions = [
-    { value: "", label: t("feed.sortDeadline") },
+    { value: "deadline", label: t("feed.sortDeadline") },
     { value: "newest", label: t("feed.sortNewest") },
     { value: "company", label: t("feed.sortCompany") },
   ];
@@ -69,7 +164,7 @@ export function FeedFilters({
   return (
     <div
       className={cn(
-        "mb-6 rounded-2xl border border-border bg-surface shadow-sm shadow-black/[0.03] transition-opacity focus-within:border-accent/40",
+        "mb-6 rounded-2xl border border-border bg-surface shadow-sm shadow-black/[0.03] transition-opacity",
         pending && "opacity-70",
       )}
     >
@@ -99,58 +194,85 @@ export function FeedFilters({
         )}
       </div>
 
-      {/* Filtre */}
-      <div className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-2.5 sm:px-4">
-        {signedIn && (
-          <button
-            type="button"
-            aria-pressed={get("watch") === "1"}
-            onClick={() => update({ watch: get("watch") === "1" ? "" : "1" })}
-            className={cn(
-              "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] font-medium transition-colors [&_svg]:size-3.5",
-              get("watch") === "1"
-                ? "bg-gold-soft text-gold ring-1 ring-gold/40"
-                : "bg-surface-muted text-muted hover:bg-border/60 hover:text-foreground",
-            )}
+      {/* Filtre: én rad per type */}
+      <div className="space-y-3 border-t border-border px-4 py-4 sm:px-5">
+        <Row label={t("feed.cityFilter")}>
+          <Chip on={allCities} onClick={() => setRequired("city", CITIES, [...CITIES], defaultCities)}>
+            {t("feed.all")}
+          </Chip>
+          {CITIES.map((c) => (
+            <Chip
+              key={c}
+              on={!allCities && cities.includes(c)}
+              icon={<CityIcon city={c} />}
+              // Fra «Alle»: klikk på én by viser bare den.
+              onClick={() => setRequired("city", CITIES, allCities ? [c] : toggle(cities, c), defaultCities)}
+            >
+              {t(`enums.city.${c}`)}
+            </Chip>
+          ))}
+        </Row>
+
+        <Row label={t("feed.industryFilter")}>
+          <Chip
+            on={allIndustries}
+            onClick={() => setRequired("industry", INDUSTRIES, [...INDUSTRIES], defaultIndustries)}
           >
-            <Star className={cn(get("watch") === "1" && "fill-current")} />
+            {t("feed.all")}
+          </Chip>
+          {INDUSTRIES.map((v) => (
+            <Chip
+              key={v}
+              on={!allIndustries && industries.includes(v)}
+              icon={INDUSTRY_ICONS[v]}
+              onClick={() =>
+                setRequired("industry", INDUSTRIES, allIndustries ? [v] : toggle(industries, v), defaultIndustries)
+              }
+            >
+              {t(`enums.industry.${v}`)}
+            </Chip>
+          ))}
+        </Row>
+
+        <Row label={t("feed.periodFilter")}>
+          <Chip on={periods.length === 0} onClick={() => update({ period: "" })}>
+            {t("feed.all")}
+          </Chip>
+          {PERIODS.map((v) => (
+            <Chip
+              key={v}
+              on={periods.includes(v)}
+              icon={PERIOD_ICONS[v]}
+              onClick={() => {
+                const next = toggle(periods, v);
+                update({ period: next.length === PERIODS.length ? "" : PERIODS.filter((x) => next.includes(x)).join(",") });
+              }}
+            >
+              {t(`enums.period.${v}`)}
+            </Chip>
+          ))}
+        </Row>
+
+        <Row label={t("feed.deadlineFilter")}>
+          <Chip on={!deadline} onClick={() => update({ deadline: "" })}>
+            {t("feed.all")}
+          </Chip>
+          {(["7", "30", "none"] as const).map((v) => (
+            <Chip key={v} on={deadline === v} onClick={() => update({ deadline: deadline === v ? "" : v })}>
+              {t(`feed.deadline${v === "none" ? "None" : v}`)}
+            </Chip>
+          ))}
+        </Row>
+      </div>
+
+      {/* Bunnlinje: watchlist, nullstill, antall og sortering */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-b-2xl border-t border-border bg-surface-muted/40 px-4 py-2.5 sm:px-5">
+        {signedIn && (
+          <Chip on={watch} onClick={() => update({ watch: watch ? "" : "1" })} icon={<Star className={cn(watch && "fill-current")} />}>
             {t("watch.filter")}
             <span className="num text-[11px] opacity-70">{watchCount}</span>
-          </button>
+          </Chip>
         )}
-        <FilterMenu
-          icon={<Briefcase />}
-          label={hasPreferredIndustries ? t("feed.myIndustries") : t("feed.industryFilter")}
-          value={get("industry")}
-          active={!!get("industry")}
-          onChange={(v) => update({ industry: v })}
-          options={industryOptions}
-        />
-        <FilterMenu
-          icon={<CalendarRange />}
-          label={t("feed.periodFilter")}
-          value={get("period")}
-          active={!!get("period")}
-          onChange={(v) => update({ period: v })}
-          options={[
-            { value: "", label: t("feed.periodAll") },
-            ...PERIODS.map((v) => ({ value: v, label: t(`enums.period.${v}`) })),
-          ]}
-        />
-        <FilterMenu
-          icon={<Hourglass />}
-          label={t("feed.deadlineFilter")}
-          value={get("deadline")}
-          active={!!get("deadline")}
-          onChange={(v) => update({ deadline: v })}
-          options={[
-            { value: "", label: t("feed.deadlineAny") },
-            { value: "7", label: t("feed.deadline7") },
-            { value: "30", label: t("feed.deadline30") },
-            { value: "none", label: t("feed.deadlineNone") },
-          ]}
-        />
-
         {hasFilters && (
           <button
             type="button"
@@ -158,28 +280,35 @@ export function FeedFilters({
               setQ("");
               update(Object.fromEntries(FILTER_KEYS.map((k) => [k, ""])));
             }}
-            className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[13px] text-muted hover:text-foreground"
+            className="inline-flex h-8 items-center gap-1 rounded-full px-2 text-[13px] text-muted hover:text-foreground"
           >
             <X className="size-3.5" />
             {t("common.clearFilters")}
           </button>
         )}
 
-        <div className="ml-auto flex items-center gap-1 pl-2 text-[13px] text-muted">
-          <span className="tabular-nums">{t("feed.results", { count })}</span>
-          <span aria-hidden="true" className="px-1 text-border">
-            |
-          </span>
-          <FilterMenu
-            variant="ghost"
-            align="right"
-            icon={<ArrowUpDown />}
-            label={sortOptions.find((o) => o.value === get("sort"))?.label ?? sortOptions[0].label}
-            value={get("sort")}
-            active={false}
-            onChange={(v) => update({ sort: v })}
-            options={sortOptions}
-          />
+        <div className="ml-auto flex flex-wrap items-center gap-3 text-[13px]">
+          <span className="font-medium tabular-nums text-foreground">{t("feed.results", { count })}</span>
+          <div
+            role="group"
+            aria-label={t("feed.sort")}
+            className="inline-flex rounded-full border border-border bg-surface p-0.5"
+          >
+            {sortOptions.map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                aria-pressed={sort === o.value}
+                onClick={() => update({ sort: o.value === "deadline" ? "" : o.value })}
+                className={cn(
+                  "h-7 rounded-full px-3 text-[12.5px] font-medium transition-colors",
+                  sort === o.value ? "bg-accent text-accent-foreground" : "text-muted hover:text-foreground",
+                )}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     </div>

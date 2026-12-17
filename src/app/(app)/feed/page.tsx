@@ -13,33 +13,31 @@ import { isAdmin } from "@/lib/auth";
 import { RunAllButton } from "../sources/source-controls";
 import { WatchButton } from "@/components/watch-button";
 import { daysSince } from "@/lib/tracker/dates";
-import { CITIES, isIndustry, isPeriod, type City } from "@/lib/domain";
+import { CITIES, INDUSTRIES, PERIODS, type City, type Industry } from "@/lib/domain";
 import { cn, safeUrl } from "@/lib/utils";
 import { FeedFilters } from "./feed-filters";
 import { SaveJobButton } from "./save-job-button";
-import { CityChips } from "./city-chips";
 
 export const metadata = { title: "Stillinger" };
 
-/** «oslo,london» → gyldige byer i fast rekkefølge, eller undefined. */
-function parseCities(v: string | undefined): City[] | undefined {
+/** «oslo,london» → gyldige verdier i fast rekkefølge, eller undefined. */
+function parseList<T extends string>(v: string | undefined, all: readonly T[]): T[] | undefined {
   if (!v) return undefined;
+  if (v === "all") return [...all];
   const wanted = v.split(",");
-  const list = CITIES.filter((c) => wanted.includes(c));
+  const list = all.filter((x) => wanted.includes(x));
   return list.length > 0 ? list : undefined;
 }
 
 function parseFilters(sp: Record<string, string | string[] | undefined>): Filters {
   const s = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
-  const industry = s("industry");
-  const period = s("period");
   const deadline = s("deadline");
   const sort = s("sort");
   return {
     watch: s("watch") === "1",
-    cities: parseCities(s("city")),
-    industry: industry === "all" ? "all" : industry && isIndustry(industry) ? industry : undefined,
-    period: period && isPeriod(period) ? period : undefined,
+    cities: parseList(s("city"), CITIES),
+    industries: parseList(s("industry"), INDUSTRIES),
+    periods: parseList(s("period"), PERIODS),
     deadline: deadline === "7" || deadline === "30" || deadline === "none" ? deadline : undefined,
     q: s("q")?.slice(0, 100),
     sort: sort === "newest" || sort === "company" ? sort : "deadline",
@@ -85,11 +83,11 @@ async function FeedContent({ searchParams }: PageProps<"/feed">) {
   const signedIn = Boolean(viewer.user);
   // Uten valgte byer i Innstillinger vises alle byene.
   const defaultCities: City[] = viewer.cities.length > 0 ? viewer.cities : [...CITIES];
-  const prefs = { industries: viewer.industries };
+  // Uten valgte bransjer vises alle bransjene.
+  const defaultIndustries: Industry[] = viewer.industries.length > 0 ? viewer.industries : [...INDUSTRIES];
   const filters = parseFilters(await searchParams);
-  const selectedCities = filters.cities ?? defaultCities;
   const [{ jobs, savedByJob, today }, watchedIds] = await Promise.all([
-    getFeed(filters, defaultCities, prefs.industries),
+    getFeed(filters, defaultCities, defaultIndustries),
     getWatchedCompanyIds(),
   ]);
 
@@ -98,12 +96,7 @@ async function FeedContent({ searchParams }: PageProps<"/feed">) {
       <PageHeader
         eyebrow={t("feed.eyebrow")}
         title={t("feed.title")}
-        description={
-          <>
-            {t("feed.subtitle")}
-            <CityChips selected={selectedCities} defaults={defaultCities} />
-          </>
-        }
+        description={t("feed.subtitle")}
         actions={
           // På mobil finnes +-knappen allerede i toppmenyen.
           signedIn && (
@@ -115,7 +108,14 @@ async function FeedContent({ searchParams }: PageProps<"/feed">) {
         }
       />
       <FeedFilters
-        hasPreferredIndustries={prefs.industries.length > 0}
+        cities={filters.cities ?? defaultCities}
+        defaultCities={defaultCities}
+        industries={filters.industries ?? defaultIndustries}
+        defaultIndustries={defaultIndustries}
+        periods={filters.periods ?? []}
+        deadline={filters.deadline ?? ""}
+        sort={filters.sort ?? "deadline"}
+        watch={Boolean(filters.watch)}
         signedIn={signedIn}
         count={jobs.length}
         watchCount={watchedIds.size}

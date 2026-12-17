@@ -3,7 +3,7 @@ import { cache } from "react";
 import { getCurrentUser, requireSourceAdmin, requireUser, type CurrentUser } from "@/lib/auth";
 import { asService, asUser, asViewer, pgArray } from "@/lib/db";
 import { TIME_ZONE } from "@/i18n/request";
-import type { City, Industry, Period, StatusCategory } from "@/lib/domain";
+import { INDUSTRIES, type City, type Industry, type Period, type StatusCategory } from "@/lib/domain";
 import type { CalendarAppRow, CalendarEventRow } from "@/lib/tracker/calendar";
 import type { StatusEventRow } from "@/lib/tracker/series";
 import type {
@@ -288,9 +288,10 @@ export type FeedFilters = {
   watch?: boolean;
   /** Valgte byer. Udefinert = brukerens byer. */
   cities?: City[];
-  /** En bestemt bransje, "all" for alle, eller udefinert = brukerens valgte bransjer. */
-  industry?: Industry | "all";
-  period?: Period;
+  /** Valgte bransjer. Udefinert = brukerens bransjer. */
+  industries?: Industry[];
+  /** Valgte perioder. Udefinert eller tom = alle. */
+  periods?: Period[];
   deadline?: "7" | "30" | "none";
   q?: string;
   sort?: "deadline" | "newest" | "company";
@@ -312,13 +313,15 @@ export async function getFeed(filters: FeedFilters, cities: City[], preferredInd
 
   const where = [`j.status = 'open'`, `j.cities && ${p(pgArray(selectedCities))}::city[]`];
 
-  if (filters.industry && filters.industry !== "all") {
-    where.push(`j.industry = ${p(filters.industry)}::industry`);
-  } else if (!filters.industry && preferredIndustries.length > 0) {
-    // Brukerens bransjer som standard. Stillinger uten kjent bransje vises også.
-    where.push(`(j.industry = any(${p(pgArray(preferredIndustries))}::industry[]) or j.industry is null)`);
+  const selectedIndustries = filters.industries ?? preferredIndustries;
+  // Alle eller ingen valgt = ingen bransjefilter.
+  if (selectedIndustries.length > 0 && selectedIndustries.length < INDUSTRIES.length) {
+    // Stillinger uten kjent bransje vises også.
+    where.push(`(j.industry = any(${p(pgArray(selectedIndustries))}::industry[]) or j.industry is null)`);
   }
-  if (filters.period) where.push(`j.period = ${p(filters.period)}::internship_period`);
+  if (filters.periods && filters.periods.length > 0) {
+    where.push(`j.period = any(${p(pgArray(filters.periods))}::internship_period[])`);
+  }
   if (filters.watch && user) where.push(`j.company_id in (select company_id from watchlist)`);
 
   if (filters.deadline === "none") {

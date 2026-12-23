@@ -1,22 +1,20 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { ChartColumn, CloudDownload, ExternalLink, Inbox, Plus, Radar } from "lucide-react";
-import { Card, CardHeader, CompanyMark, EmptyState, PageHeader, PageSkeleton } from "@/components/ui/card";
+import { ChartColumn, ChevronDown, CloudDownload, Inbox, Plus, Radar } from "lucide-react";
+import { Card, EmptyState, PageHeader, PageSkeleton } from "@/components/ui/card";
 import { DeadlineProfile } from "@/components/charts/deadline-profile";
 import { deadlineProfile } from "@/lib/tracker/series";
 import { buttonVariants } from "@/components/ui/button";
-import { JobMeta } from "@/components/job-meta";
-import { SinceText } from "@/components/dates";
 import { getFeed, getFetchStatus, getViewer, getWatchedCompanyIds, type FeedFilters as Filters } from "@/lib/data";
 import { isAdmin } from "@/lib/auth";
 import { RunAllButton } from "../sources/source-controls";
-import { WatchButton } from "@/components/watch-button";
-import { daysSince } from "@/lib/tracker/dates";
+import { groupFeed } from "@/lib/tracker/feed-groups";
 import { CITIES, INDUSTRIES, PERIODS, type City, type Industry } from "@/lib/domain";
-import { cn, safeUrl } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { ExpandableList } from "./expandable-list";
 import { FeedFilters } from "./feed-filters";
-import { SaveJobButton } from "./save-job-button";
+import { JobRow } from "./job-row";
 
 export const metadata = { title: "Stillinger" };
 
@@ -86,6 +84,7 @@ async function FeedContent({ searchParams }: PageProps<"/feed">) {
   // Uten valgte bransjer vises alle bransjene.
   const defaultIndustries: Industry[] = viewer.industries.length > 0 ? viewer.industries : [...INDUSTRIES];
   const filters = parseFilters(await searchParams);
+  const sort = filters.sort ?? "deadline";
   const [{ jobs, savedByJob, today }, watchedIds] = await Promise.all([
     getFeed(filters, defaultCities, defaultIndustries),
     getWatchedCompanyIds(),
@@ -114,7 +113,7 @@ async function FeedContent({ searchParams }: PageProps<"/feed">) {
         defaultIndustries={defaultIndustries}
         periods={filters.periods ?? []}
         deadline={filters.deadline ?? ""}
-        sort={filters.sort ?? "deadline"}
+        sort={sort}
         watch={Boolean(filters.watch)}
         signedIn={signedIn}
         count={jobs.length}
@@ -131,27 +130,23 @@ async function FeedContent({ searchParams }: PageProps<"/feed">) {
           // Uten frister å vise er grafen bare tom.
           if (!profile.buckets.some((b) => b.count > 0)) return null;
           return (
-            <Card className="mb-6">
-              <CardHeader
-                title={
-                  <>
-                    <ChartColumn />
-                    {t("feed.profileTitle")}
-                  </>
-                }
-                description={t("feed.profileHelp")}
-                action={
-                  <p className="num shrink-0 text-right text-[11px] leading-5 text-muted">
-                    {t("feed.profileLater", { count: profile.later })}
-                    <br />
-                    {t("feed.profileNone", { count: profile.none })}
+            // Sammenslått som standard, så stillingene kommer først.
+            <details className="group -mt-2 mb-5">
+              <summary className="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-full text-[13px] font-medium text-muted transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden [&_svg]:size-3.5">
+                <ChartColumn className="text-gold" />
+                {t("feed.profileTitle")}
+                <ChevronDown className="opacity-60 transition-transform group-open:rotate-180" />
+              </summary>
+              <Card className="mt-2 px-2 pb-2 pt-4 sm:px-4">
+                <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 px-2 text-xs text-muted">
+                  <p>{t("feed.profileHelp")}</p>
+                  <p className="tabular-nums">
+                    {t("feed.profileLater", { count: profile.later })} · {t("feed.profileNone", { count: profile.none })}
                   </p>
-                }
-              />
-              <div className="px-2 pb-2 pt-1 sm:px-4">
+                </div>
                 <DeadlineProfile buckets={profile.buckets} />
-              </div>
-            </Card>
+              </Card>
+            </details>
           );
         })()}
 
@@ -165,71 +160,30 @@ async function FeedContent({ searchParams }: PageProps<"/feed">) {
           </EmptyState>
         </EmptyFeed>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
-          {jobs.map((job) => {
-            const url = safeUrl(job.url);
-            return (
-              <li key={job.id}>
-                <Card className="group relative flex h-full flex-col gap-3 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-gold/50 hover:shadow-md hover:shadow-black/5 sm:p-5">
-                  <div className="flex min-w-0 items-start gap-3">
-                    <CompanyMark name={job.company.name} />
-                    <div className="min-w-0 flex-1">
-                      <p className="eyebrow flex items-center gap-2 text-muted">
-                        <span className="truncate">{job.company.name}</span>
-                        {daysSince(job.first_seen, today) < 3 && (
-                          <span className="rounded-sm bg-gold px-1.5 py-px text-[9px] tracking-wider text-sidebar">{t("feed.new")}</span>
-                        )}
-                      </p>
-                      <h2 className="mt-1 font-serif text-[17px] font-semibold leading-snug">
-                        {/* Hele kortet er klikkbart via lenken (after:inset-0); knappene ligger over. */}
-                        <Link href={`/jobs/${job.id}`} className="after:absolute after:inset-0 hover:text-accent">
-                          {job.title}
-                        </Link>
-                      </h2>
-                    </div>
-                    {signedIn && !job.company.created_by && (
-                      <WatchButton
-                        companyId={job.company_id}
-                        companyName={job.company.name}
-                        watched={watchedIds.has(job.company_id)}
-                        className="relative z-10 -mr-1.5 -mt-1"
-                      />
-                    )}
-                  </div>
-                  <JobMeta job={job} today={today} />
-                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-                    <p className="text-xs text-muted">
-                      {t("feed.lastSeen")} <SinceText timestamp={job.last_seen} today={today} />
-                      {job.source !== "manual" && (
-                        <>
-                          {" · "}
-                          {t("feed.source", {
-                            source: t.has(`enums.source.${job.source}`) ? t(`enums.source.${job.source}`) : job.source,
-                          })}
-                        </>
-                      )}
-                    </p>
-                    <div className="relative z-10 flex items-center gap-2">
-                      {url && (
-                        <a
-                          href={url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
-                          title={t("common.openOriginal")}
-                          aria-label={t("common.openOriginal")}
-                        >
-                          <ExternalLink />
-                        </a>
-                      )}
-                      <SaveJobButton jobId={job.id} applicationId={savedByJob.get(job.id)} signedIn={signedIn} />
-                    </div>
-                  </div>
-                </Card>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="flex flex-col gap-8">
+          {groupFeed(jobs, sort, today).map((group) => (
+            <section key={`${sort}-${group.id}`} aria-labelledby={`gruppe-${group.id}`}>
+              <h2 id={`gruppe-${group.id}`} className="mb-2.5 flex items-baseline gap-2 font-serif text-lg font-semibold">
+                {group.key ? t(`feed.group.${group.key}`) : group.label}
+                <span className="font-sans text-[13px] font-normal tabular-nums text-muted">{group.jobs.length}</span>
+              </h2>
+              <Card className="px-1.5 py-1 sm:px-2">
+                <ExpandableList>
+                  {group.jobs.map((job) => (
+                    <JobRow
+                      key={job.id}
+                      job={job}
+                      today={today}
+                      signedIn={signedIn}
+                      watched={watchedIds.has(job.company_id)}
+                      applicationId={savedByJob.get(job.id)}
+                    />
+                  ))}
+                </ExpandableList>
+              </Card>
+            </section>
+          ))}
+        </div>
       )}
     </>
   );

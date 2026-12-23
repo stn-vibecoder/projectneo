@@ -7,39 +7,47 @@ import { toast } from "sonner";
 import { Bookmark, BookmarkCheck } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { saveJobToTracker } from "@/lib/actions/applications";
+import { cn } from "@/lib/utils";
 
 export function SaveJobButton({
   jobId,
   applicationId,
   signedIn = true,
+  compact = false,
 }: {
   jobId: string;
   applicationId?: string;
   /** Besøkende sendes til innlogging, og kommer tilbake til stillingen etterpå. */
   signedIn?: boolean;
+  /** Rolig utgave til lister: lik bredde på alle rader, og bare ikon på mobil. */
+  compact?: boolean;
 }) {
   const t = useTranslations("feed");
   const [savedId, setSavedId] = useState(applicationId);
   const [pending, startTransition] = useTransition();
 
+  const size = compact ? "max-sm:size-9 max-sm:px-0 sm:w-[5.5rem]" : undefined;
+  const variant = compact ? "secondary" : "primary";
+  const label = (text: string) => <span className={compact ? "max-sm:sr-only" : undefined}>{text}</span>;
+
   if (!signedIn) {
     return (
       <Link
         href={`/login?next=${encodeURIComponent(`/jobs/${jobId}`)}`}
-        className={buttonVariants({ size: "sm" })}
+        className={cn(buttonVariants({ variant, size: "sm" }), size)}
         title={t("signInToSave")}
       >
         <Bookmark />
-        {t("saveToTracker")}
+        {label(t("saveToTracker"))}
       </Link>
     );
   }
 
   if (savedId) {
     return (
-      <Link href={`/tracker/${savedId}`} className={buttonVariants({ variant: "soft", size: "sm" })} title={t("openInTracker")}>
+      <Link href={`/tracker/${savedId}`} className={cn(buttonVariants({ variant: "soft", size: "sm" }), size)} title={t("openInTracker")}>
         <BookmarkCheck />
-        {t("savedToTracker")}
+        {label(t("savedToTracker"))}
       </Link>
     );
   }
@@ -47,6 +55,8 @@ export function SaveJobButton({
   return (
     <Button
       size="sm"
+      variant={variant}
+      className={size}
       disabled={pending}
       onClick={() =>
         startTransition(async () => {
@@ -61,7 +71,7 @@ export function SaveJobButton({
       }
     >
       <Bookmark />
-      {t("saveToTracker")}
+      {label(t("saveToTracker"))}
     </Button>
   );
 }

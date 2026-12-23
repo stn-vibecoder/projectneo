@@ -127,6 +127,18 @@
     "profileLater": "{count} senere",
     "profileNone": "{count} løpende / uten frist",
     "new": "Ny",
+    "rolling": "Uten frist",
+    "showAll": "Vis alle {count}",
+    "showLess": "Vis færre",
+    "group": {
+      "week": "Frist innen 7 dager",
+      "month": "Frist om 8–30 dager",
+      "later": "Frist senere",
+      "open": "Løpende eller uten frist",
+      "fresh": "Nye de siste dagene",
+      "recent": "Siste to uker",
+      "older": "Eldre"
+    },
     "details": "Se stillingen",
     "notFetchedTitle": "Stillingene er ikke hentet ennå",
     "notFetchedBody": "Du har {count, plural, one {# kilde} other {# kilder}}, men appen har ikke vært innom dem ennå. Hent nå (tar omtrent et halvt minutt), eller vent på den automatiske hentingen tidlig i morgen.",

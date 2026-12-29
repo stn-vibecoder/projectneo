@@ -35,7 +35,7 @@ function parseFilters(sp: Record<string, string | string[] | undefined>): Filter
     watch: s("watch") === "1",
     cities: parseList(s("city"), CITIES),
     industries: parseList(s("industry"), INDUSTRIES),
-    springWeek: s("industry") === SPRING_WEEK,
+    springWeek: (s("period") ?? "").split(",").includes(SPRING_WEEK),
     periods: parseList(s("period"), PERIODS),
     deadline: deadline === "7" || deadline === "30" || deadline === "none" ? deadline : undefined,
     q: s("q")?.slice(0, 100),

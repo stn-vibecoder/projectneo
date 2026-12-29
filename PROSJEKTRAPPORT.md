@@ -220,7 +220,7 @@ Flyten: **adapter → `normalizePosting` → `storePostings` → kildestatus.**
   - kurstavle med sparklines og forventede tilbud, vist først når noe er søkt;
   - pipeline-graf, trakt, porteføljeallokering (bransjer), watchlist-tabell, frister, «ikke hørt noe» og kalender.
 - **Stillinger** (`feed`):
-  - filtre: søk, byknapper, og rullgardiner for bransje (med eget valg for spring weeks), periode, frist og sortering;
+  - filtre: søk, byknapper, og rullgardiner for bransje, periode (med eget valg for spring weeks), frist og sortering;
   - én liste med faste kolonner, delt i grupper som følger sorteringen (`src/lib/tracker/feed-groups.ts`): frist, når stillingen dukket opp, eller forbokstav. Lange grupper viser 12 rader og «Vis alle»;
   - rader med «Ny»-merke, stjerne (watchlist) og Lagre-knapp. Hele raden lenker til `/jobs/[id]`;
   - forfallsprofil (graf), sammenslått som standard og skjult når ingen stillinger har frist.

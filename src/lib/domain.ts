@@ -8,8 +8,8 @@ export const INDUSTRIES = ["finance", "consulting", "audit", "tech", "industry",
 export type Industry = (typeof INDUSTRIES)[number];
 
 /**
- * Eget valg i «Bransje»-filteret i feeden: bare spring weeks. Det er ikke en
- * bransje i databasen – en spring week hos en bank ligger også under finans.
+ * Eget valg i «Periode»-filteret i feeden: spring weeks. Det er ikke en
+ * periode i databasen, men en egen kolonne (jobs.spring_week).
  */
 export const SPRING_WEEK = "spring_week";
 

@@ -290,7 +290,7 @@ export type FeedFilters = {
   cities?: City[];
   /** Valgte bransjer. Udefinert = brukerens bransjer. */
   industries?: Industry[];
-  /** Bare spring weeks (alle bransjer). */
+  /** Spring weeks er valgt i Periode, alene eller sammen med andre perioder. */
   springWeek?: boolean;
   /** Valgte perioder. Udefinert eller tom = alle. */
   periods?: Period[];
@@ -317,15 +317,17 @@ export async function getFeed(filters: FeedFilters, cities: City[], preferredInd
 
   const selectedIndustries = filters.industries ?? preferredIndustries;
   // Alle eller ingen valgt = ingen bransjefilter.
-  if (filters.springWeek) {
-    where.push(`j.spring_week`);
-  } else if (selectedIndustries.length > 0 && selectedIndustries.length < INDUSTRIES.length) {
+  if (selectedIndustries.length > 0 && selectedIndustries.length < INDUSTRIES.length) {
     // Stillinger uten kjent bransje vises også.
     where.push(`(j.industry = any(${p(pgArray(selectedIndustries))}::industry[]) or j.industry is null)`);
   }
+  // En spring week telles som sin egen periode, slik den også vises i lista.
+  const periods: string[] = [];
+  if (filters.springWeek) periods.push(`j.spring_week`);
   if (filters.periods && filters.periods.length > 0) {
-    where.push(`j.period = any(${p(pgArray(filters.periods))}::internship_period[])`);
+    periods.push(`(not j.spring_week and j.period = any(${p(pgArray(filters.periods))}::internship_period[]))`);
   }
+  if (periods.length > 0) where.push(`(${periods.join(" or ")})`);
   if (filters.watch && user) where.push(`j.company_id in (select company_id from watchlist)`);
 
   if (filters.deadline === "none") {

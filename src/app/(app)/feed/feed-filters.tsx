@@ -170,9 +170,11 @@ export function FeedFilters({
   }, [q]);
 
   const allCities = cities.length === CITIES.length;
+  const chosenPeriods: string[] = springWeek ? [SPRING_WEEK, ...periods] : periods;
+  const allPeriods = periods.length === 0 && !springWeek;
   const hasFilters =
-    !allCities || industries.length < INDUSTRIES.length || springWeek || watch || periods.length > 0 || !!deadline || !!params.get("q");
-  const allIndustries = !springWeek && industries.length === INDUSTRIES.length;
+    !allCities || industries.length < INDUSTRIES.length || watch || !allPeriods || !!deadline || !!params.get("q");
+  const allIndustries = industries.length === INDUSTRIES.length;
 
   const sortOptions = [
     { value: "deadline", label: t("feed.sortDeadline") },
@@ -244,55 +246,39 @@ export function FeedFilters({
           icon={<Briefcase />}
           label={t("feed.industryFilter")}
           allLabel={t("feed.allIndustries")}
-          values={springWeek ? [SPRING_WEEK] : industries}
+          values={industries}
           allSelected={allIndustries}
           active={!allIndustries}
-          options={[
-            {
-              value: SPRING_WEEK,
-              label: t("feed.springWeeks"),
-              icon: <Sprout />,
-            },
-            ...INDUSTRIES.map((v) => ({
-              value: v,
-              label: t(`enums.industry.${v}`),
-              icon: INDUSTRY_ICONS[v],
-            })),
-          ]}
+          options={INDUSTRIES.map((v) => ({
+            value: v,
+            label: t(`enums.industry.${v}`),
+            icon: INDUSTRY_ICONS[v],
+          }))}
           onAll={() => setIndustries([...INDUSTRIES])}
-          onToggle={(v) => {
-            // Spring weeks vises alene, på tvers av bransjer. Nytt klikk går tilbake.
-            if (v === SPRING_WEEK) {
-              update({ industry: springWeek ? "" : SPRING_WEEK });
-              return;
-            }
-            // Fra «Alle» eller spring weeks: klikk på én bransje viser bare den, som for byene.
-            setIndustries(
-              springWeek || allIndustries ? [v as Industry] : toggle(industries, v as Industry),
-            );
-          }}
+          // Fra «Alle»: klikk på én bransje viser bare den, som for byene.
+          onToggle={(v) => setIndustries(allIndustries ? [v as Industry] : toggle(industries, v as Industry))}
         />
         <MultiFilterMenu
           icon={<CalendarRange />}
           label={t("feed.periodFilter")}
           allLabel={t("feed.allPeriods")}
-          values={periods}
-          allSelected={periods.length === 0}
-          active={periods.length > 0}
-          options={PERIODS.map((v) => ({
-            value: v,
-            label: t(`enums.period.${v}`),
-            icon: PERIOD_ICONS[v],
-          }))}
+          values={chosenPeriods}
+          allSelected={allPeriods}
+          active={!allPeriods}
+          options={[
+            { value: SPRING_WEEK, label: t("feed.springWeeks"), icon: <Sprout /> },
+            ...PERIODS.map((v) => ({
+              value: v,
+              label: t(`enums.period.${v}`),
+              icon: PERIOD_ICONS[v],
+            })),
+          ]}
           onAll={() => update({ period: "" })}
           onToggle={(v) => {
-            const next = toggle(periods, v as Period);
-            update({
-              period:
-                next.length === PERIODS.length
-                  ? ""
-                  : PERIODS.filter((x) => next.includes(x)).join(","),
-            });
+            const next = toggle(chosenPeriods, v);
+            const all = [SPRING_WEEK, ...PERIODS];
+            // Alt krysset av er det samme som «Alle».
+            update({ period: next.length === all.length ? "" : all.filter((x) => next.includes(x)).join(",") });
           }}
         />
         <FilterMenu

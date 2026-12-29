@@ -68,10 +68,12 @@ Under **Kilder** i menyen bestemmer du hvor appen leter:
 | NAV | Offisiell stillingsfeed | Inkrementell; uten egen token brukes NAVs offentlige testtoken |
 | Arbetsförmedlingen | JobSearch-API (åpne data) | Ingen nøkkel |
 | Adzuna | Offisielt API | Krever `ADZUNA_APP_ID`/`ADZUNA_APP_KEY`, og Adzuna skal krediteres |
-| Workday, Oracle, SuccessFactors, LinkedIn, Indeed | Ikke støttet | Ingen åpne API-er / vilkår forbyr henting. Legg inn manuelt |
+| Oracle Recruiting | Dokumentert REST-API | F.eks. J.P. Morgan og Goldman Sachs; søker bare etter studentprogrammer |
+| Workday, SuccessFactors, LinkedIn, Indeed | Ikke støttet | Ingen åpne API-er / vilkår forbyr henting. Legg inn manuelt |
 
 Hva som regnes som internship styres av ordlistene i
-`src/config/internship-keywords.ts`. Stillinger som forsvinner fra alle kildene
+`src/config/internship-keywords.ts`. Hvilke fag som er relevante for økonomer, og
+hva som er spring weeks, styres i `src/config/relevance.ts`. Stillinger som forsvinner fra alle kildene
 sine markeres som **stengt** (de slettes ikke, så trackeren beholder dem).
 Samme stilling fra flere kilder vises bare én gang.
 

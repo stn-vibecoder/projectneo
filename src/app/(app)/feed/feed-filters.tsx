@@ -17,6 +17,7 @@ import {
   Search,
   Shapes,
   Snowflake,
+  Sprout,
   Star,
   Sun,
   X,
@@ -27,6 +28,7 @@ import {
   CITIES,
   INDUSTRIES,
   PERIODS,
+  SPRING_WEEK,
   type City,
   type Industry,
   type Period,
@@ -101,6 +103,7 @@ export function FeedFilters({
   defaultCities,
   industries,
   defaultIndustries,
+  springWeek,
   periods,
   deadline,
   sort,
@@ -113,6 +116,7 @@ export function FeedFilters({
   defaultCities: City[];
   industries: Industry[];
   defaultIndustries: Industry[];
+  springWeek: boolean;
   periods: Period[];
   deadline: string;
   sort: string;
@@ -170,7 +174,7 @@ export function FeedFilters({
 
   const hasFilters = FILTER_KEYS.some((k) => params.get(k));
   const allCities = cities.length === CITIES.length;
-  const allIndustries = industries.length === INDUSTRIES.length;
+  const allIndustries = !springWeek && industries.length === INDUSTRIES.length;
 
   const sortOptions = [
     { value: "deadline", label: t("feed.sortDeadline") },
@@ -251,25 +255,37 @@ export function FeedFilters({
           icon={<Briefcase />}
           label={t("feed.industryFilter")}
           allLabel={t("feed.allIndustries")}
-          values={industries}
+          values={springWeek ? [SPRING_WEEK] : industries}
           allSelected={allIndustries}
           active={!allIndustries}
-          options={INDUSTRIES.map((v) => ({
-            value: v,
-            label: t(`enums.industry.${v}`),
-            icon: INDUSTRY_ICONS[v],
-          }))}
+          options={[
+            {
+              value: SPRING_WEEK,
+              label: t("feed.springWeeks"),
+              icon: <Sprout />,
+            },
+            ...INDUSTRIES.map((v) => ({
+              value: v,
+              label: t(`enums.industry.${v}`),
+              icon: INDUSTRY_ICONS[v],
+            })),
+          ]}
           onAll={() =>
             setRequired("industry", INDUSTRIES, [...INDUSTRIES], defaultIndustries)
           }
-          onToggle={(v) =>
+          onToggle={(v) => {
+            // Spring weeks vises alene, på tvers av bransjer. Nytt klikk går tilbake.
+            if (v === SPRING_WEEK) {
+              update({ industry: springWeek ? "" : SPRING_WEEK });
+              return;
+            }
             setRequired(
               "industry",
               INDUSTRIES,
-              toggle(industries, v as Industry),
+              springWeek ? [v as Industry] : toggle(industries, v as Industry),
               defaultIndustries,
-            )
-          }
+            );
+          }}
         />
         <MultiFilterMenu
           icon={<CalendarRange />}

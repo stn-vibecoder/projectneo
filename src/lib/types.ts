@@ -17,6 +17,7 @@ export type Job = {
   location_raw: string | null;
   period: Period;
   industry: Industry | null;
+  spring_week: boolean;
   deadline: string | null; // YYYY-MM-DD
   url: string | null;
   apply_url: string | null;

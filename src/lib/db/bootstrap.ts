@@ -7,6 +7,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
+import { DEFAULT_SOURCE_BATCHES, REMOVE_REPLACED_MANUAL } from "./default-sources";
 import { LOCAL_USER } from "./local-user";
 
 export { LOCAL_USER };
@@ -45,13 +46,15 @@ export async function bootstrap(db: PGlite, root: string, opts: { seed?: boolean
       LOCAL_USER.email,
     ]);
     // Standardkildene legges inn én gang (også i en ny, tom lokal database).
-    const done = await db.query(`select 1 from public._local_migrations where name = '__default_sources'`);
-    if (done.rows.length === 0 && opts.defaultSources !== false) {
+    for (const batch of opts.defaultSources === false ? [] : DEFAULT_SOURCE_BATCHES) {
+      const done = await db.query(`select 1 from public._local_migrations where name = $1`, [batch.marker]);
+      if (done.rows.length > 0) continue;
       await db.query(readFileSync(path.join(supa, "default-sources.sql"), "utf8"), [
         LOCAL_USER.id,
-        readFileSync(path.join(supa, "default-sources.json"), "utf8"),
+        readFileSync(path.join(supa, batch.file), "utf8"),
       ]);
-      await db.query(`insert into public._local_migrations (name) values ('__default_sources')`);
+      await db.query(REMOVE_REPLACED_MANUAL, [LOCAL_USER.id]);
+      await db.query(`insert into public._local_migrations (name) values ($1)`, [batch.marker]);
     }
   }
 }

@@ -5,6 +5,7 @@
  *  - Adzuna (London og New York) – krever gratis nøkkel
  */
 import { isInternshipTitle } from "@/config/internship-keywords";
+import { isOtherField } from "@/config/relevance";
 import { matchCities } from "@/lib/normalize";
 import { fetchJson, fetchText, sleep } from "../http";
 import { plain, toDate } from "../text";
@@ -57,7 +58,7 @@ export function scanNavPage(page: NavFeedPage): { wanted: string[]; removed: str
       removed.push(fe.uuid);
       continue;
     }
-    if (matchCities(fe.municipal ?? "").length && isInternshipTitle(fe.title)) wanted.push(fe.uuid);
+    if (matchCities(fe.municipal ?? "").length && isInternshipTitle(fe.title) && !isOtherField(fe.title)) wanted.push(fe.uuid);
   }
   return { wanted, removed };
 }
@@ -132,7 +133,7 @@ export const nav: Adapter = {
 // ---------------------------------------------------------------------
 
 const JOBTECH_STOCKHOLM = "AvNB_uwa_6n6"; // kommune-ID for Stockholm
-const JOBTECH_QUERIES = ["praktikant", "praktik", "internship", "trainee", "sommarjobb", "summer intern"];
+const JOBTECH_QUERIES = ["praktikant", "praktik", "internship", "trainee", "sommarjobb", "summer intern", "praktik ekonomi", "praktik finans"];
 
 type JobTechHit = {
   id: string;
@@ -208,14 +209,22 @@ export const adzuna: Adapter = {
     const key = process.env.ADZUNA_APP_KEY;
     if (!id || !key) throw new Error("Mangler ADZUNA_APP_ID og ADZUNA_APP_KEY i .env.local (gratis på developer.adzuna.com).");
     const byId = new Map<string, RawPosting>();
-    for (const [country, where] of [
-      ["gb", "London"],
-      ["us", "New York"],
-    ] as const) {
+    const searches = [
+      ["gb", "London", { what_phrase: "spring week" }],
+      ["gb", "London", { what_phrase: "spring insight" }],
+      ["gb", "London", { what_phrase: "insight programme" }],
+      ["gb", "London", { what: "summer analyst" }],
+      ["gb", "London", { what: "internship finance" }],
+      ["gb", "London", { what: "internship consulting" }],
+      ["us", "New York", { what: "summer analyst" }],
+      ["us", "New York", { what: "internship finance" }],
+      ["us", "New York", { what: "internship consulting" }],
+    ] as const;
+    for (const [country, where, query] of searches) {
       const params = new URLSearchParams({
         app_id: id,
         app_key: key,
-        what_or: "intern internship placement analyst",
+        ...query,
         where,
         results_per_page: "50",
         "content-type": "application/json",

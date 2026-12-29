@@ -33,7 +33,7 @@ export function JobRow({
 }) {
   const t = useTranslations();
   const cities = job.cities.length ? job.cities.map((c) => t(`enums.city.${c}`)).join(", ") : job.location_raw;
-  const period = job.period !== "unknown" ? t(`enums.period.${job.period}`) : null;
+  const period = job.spring_week ? t("feed.springWeek") : job.period !== "unknown" ? t(`enums.period.${job.period}`) : null;
   const isNew = daysSince(job.first_seen, today) < 3;
 
   return (

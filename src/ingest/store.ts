@@ -3,7 +3,9 @@
  * det kan testes direkte mot en database i minnet.
  */
 import { pgArray, type Sql } from "@/lib/db/sql";
-import type { NormalizedPosting } from "./normalize";
+import { classifyPosting } from "@/config/relevance";
+import type { Industry } from "@/lib/domain";
+import { isStudentPortal, type NormalizedPosting } from "./normalize";
 
 export type StoreSummary = { inserted: number; updated: number; linked: number; closed: number };
 
@@ -28,6 +30,8 @@ async function companyId(sql: Sql, name: string, industry: string | null): Promi
  * - Kjent (samme kilde + id): oppdater og hold åpen.
  * - Ny, men samme selskap+tittel finnes fra en annen kilde: koble til den.
  * - Ellers: ny stilling.
+ * keepIds: stillinger som finnes i kilden, men er silt ut som irrelevante. De
+ * forsvinner fra feeden, men stenges ikke hvis noen har dem i trackeren.
  * Til slutt: stillinger som er borte fra alle kildene sine, stenges.
  */
 export async function storePostings(
@@ -35,7 +39,7 @@ export async function storePostings(
   sourceId: string,
   sourceType: string,
   postings: NormalizedPosting[],
-  opts: { complete: boolean; removedIds?: string[] },
+  opts: { complete: boolean; removedIds?: string[]; keepIds?: string[] },
 ): Promise<StoreSummary> {
   const summary: StoreSummary = { inserted: 0, updated: 0, linked: 0, closed: 0 };
   const seen: string[] = [];
@@ -78,9 +82,10 @@ export async function storePostings(
         jobId = dup.id;
         await sql.query(
           `update jobs set status = 'open', closed_at = null, last_seen = now(),
-                           deadline = coalesce(deadline, $2), description = coalesce(description, $3)
+                           deadline = coalesce(deadline, $2), description = coalesce(description, $3),
+                           industry = coalesce(industry, $4::industry)
             where id = $1`,
-          [jobId, p.deadline ?? null, p.description ?? null],
+          [jobId, p.deadline ?? null, p.description ?? null, p.industry],
         );
         summary.linked++;
       } else {
@@ -110,8 +115,10 @@ export async function storePostings(
   if (opts.complete) {
     await sql.query(
       `update job_sources set active = false
-        where source_id = $1 and active and not (external_id = any($2::text[]))`,
-      [sourceId, pgArray(seen)],
+        where source_id = $1 and active and not (external_id = any($2::text[]))
+          and not (external_id = any($3::text[])
+                   and exists (select 1 from applications a where a.job_id = job_sources.job_id))`,
+      [sourceId, pgArray(seen), pgArray(opts.keepIds ?? [])],
     );
   } else if (opts.removedIds?.length) {
     await sql.query(
@@ -132,6 +139,55 @@ export async function storePostings(
   );
   summary.closed = closed.length;
   return summary;
+}
+
+/**
+ * Gå gjennom åpne, hentede stillinger på nytt med dagens regler: sett riktig
+ * bransje, og steng det som ikke er relevant for økonomer. Trengs for kilder
+ * som bare henter nytt (NAV), og når reglene i relevance.ts endres.
+ */
+export async function reviewStoredJobs(sql: Sql): Promise<{ closed: number; updated: number }> {
+  const jobs = await sql.query<{
+    id: string;
+    title: string;
+    company: string;
+    description: string | null;
+    industry: Industry | null;
+    hint: Industry | null;
+    source: string;
+    tracked: boolean;
+  }>(
+    `select j.id, j.title, c.name as company, j.description, j.industry::text as industry, j.source,
+            (select s.industry::text from job_sources js join sources s on s.id = js.source_id
+              where js.job_id = j.id and js.active and s.industry is not null limit 1) as hint,
+            exists (select 1 from applications a where a.job_id = j.id) as tracked
+       from jobs j join companies c on c.id = j.company_id
+      where j.status = 'open' and j.created_by is null and j.source not in ('seed', 'manual')`,
+  );
+  const close: string[] = [];
+  let updated = 0;
+  for (const j of jobs) {
+    const studentPortal = isStudentPortal(j.source);
+    // NHHS oppgir bransje per stilling; den ligger bare på selve stillingen.
+    const industry = classifyPosting({
+      title: j.title,
+      company: j.company,
+      description: j.description,
+      sourceIndustry: j.hint,
+      postingIndustry: studentPortal ? j.industry : null,
+      studentPortal,
+    });
+    if (!industry) {
+      if (!j.tracked) close.push(j.id);
+    } else if (industry !== j.industry) {
+      await sql.query(`update jobs set industry = $2::industry where id = $1`, [j.id, industry]);
+      updated++;
+    }
+  }
+  if (close.length) {
+    await sql.query(`update jobs set status = 'closed', closed_at = now() where id = any($1::uuid[])`, [pgArray(close)]);
+  }
+  return { closed: close.length, updated };
 }
 
 /** Når en kilde slettes: steng stillinger som ikke lenger har noen aktive kilder. */

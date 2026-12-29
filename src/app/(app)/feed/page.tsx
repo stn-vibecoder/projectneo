@@ -10,7 +10,7 @@ import { getFeed, getFetchStatus, getViewer, getWatchedCompanyIds, type FeedFilt
 import { isAdmin } from "@/lib/auth";
 import { RunAllButton } from "../sources/source-controls";
 import { groupFeed } from "@/lib/tracker/feed-groups";
-import { CITIES, INDUSTRIES, PERIODS, type City, type Industry } from "@/lib/domain";
+import { CITIES, INDUSTRIES, PERIODS, SPRING_WEEK, type City, type Industry } from "@/lib/domain";
 import { cn } from "@/lib/utils";
 import { ExpandableList } from "./expandable-list";
 import { FeedFilters } from "./feed-filters";
@@ -35,6 +35,7 @@ function parseFilters(sp: Record<string, string | string[] | undefined>): Filter
     watch: s("watch") === "1",
     cities: parseList(s("city"), CITIES),
     industries: parseList(s("industry"), INDUSTRIES),
+    springWeek: s("industry") === SPRING_WEEK,
     periods: parseList(s("period"), PERIODS),
     deadline: deadline === "7" || deadline === "30" || deadline === "none" ? deadline : undefined,
     q: s("q")?.slice(0, 100),
@@ -111,6 +112,7 @@ async function FeedContent({ searchParams }: PageProps<"/feed">) {
         defaultCities={defaultCities}
         industries={filters.industries ?? defaultIndustries}
         defaultIndustries={defaultIndustries}
+        springWeek={Boolean(filters.springWeek)}
         periods={filters.periods ?? []}
         deadline={filters.deadline ?? ""}
         sort={sort}

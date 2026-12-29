@@ -14,6 +14,7 @@ describe("detectFromUrl", () => {
     ["https://bindeleddet.no/jobs", "bindeleddet", "default"],
     ["https://arbeidsplassen.nav.no/stillinger", "nav", "default"],
     ["https://arbetsformedlingen.se/platsbanken", "jobtech", "default"],
+    ["https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/job/123", "oracle", "jpmc.fa.oraclecloud.com|CX_1001"],
   ])("%s -> %s", (url, type, identifier) => {
     expect(detectFromUrl(url)).toMatchObject({ ok: true, type, identifier });
   });

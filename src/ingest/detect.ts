@@ -49,6 +49,10 @@ export function detectFromUrl(raw: string): Detected | null {
     const sub = host.split(".")[0];
     return { ok: true, type: "bamboohr", identifier: sub, name: titleCase(sub), url };
   }
+  const site = u.pathname.match(/\/sites\/([A-Za-z0-9_-]+)/)?.[1];
+  if (/\.fa(\.[a-z0-9-]+)?\.oraclecloud\.com$/.test(host) && site) {
+    return { ok: true, type: "oracle", identifier: `${host}|${site}`, name: titleCase(host.split(".")[0]), url };
+  }
   if (host === "nu.nhhs.no") return { ok: true, type: "nhhs", identifier: "default", name: "NHHS (NHH)", url };
   if (host === "bindeleddet.no" || host === "apiv2.bindeleddet.no")
     return { ok: true, type: "bindeleddet", identifier: "default", name: "Bindeleddet (Indøk)", url };

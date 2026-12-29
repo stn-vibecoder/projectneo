@@ -3,7 +3,7 @@ import { cache } from "react";
 import { getCurrentUser, requireSourceAdmin, requireUser, type CurrentUser } from "@/lib/auth";
 import { asService, asUser, asViewer, pgArray } from "@/lib/db";
 import { TIME_ZONE } from "@/i18n/request";
-import { INDUSTRIES, type City, type Industry, type Period, type StatusCategory } from "@/lib/domain";
+import { DEFAULT_INDUSTRIES, INDUSTRIES, type City, type Industry, type Period, type StatusCategory } from "@/lib/domain";
 import type { CalendarAppRow, CalendarEventRow } from "@/lib/tracker/calendar";
 import type { StatusEventRow } from "@/lib/tracker/series";
 import type {
@@ -25,7 +25,7 @@ export function todayInOslo(now = new Date()): string {
 /** Standardvalg for besøkende som ikke er logget inn: alle byer, økonomibransjene. */
 export const GUEST_PREFS = {
   cities: ["oslo", "stockholm", "new_york", "london"] as City[],
-  industries: ["finance", "consulting", "audit"] as Industry[],
+  industries: [...DEFAULT_INDUSTRIES] as Industry[],
 };
 
 /**
@@ -290,6 +290,8 @@ export type FeedFilters = {
   cities?: City[];
   /** Valgte bransjer. Udefinert = brukerens bransjer. */
   industries?: Industry[];
+  /** Bare spring weeks (alle bransjer). */
+  springWeek?: boolean;
   /** Valgte perioder. Udefinert eller tom = alle. */
   periods?: Period[];
   deadline?: "7" | "30" | "none";
@@ -315,7 +317,9 @@ export async function getFeed(filters: FeedFilters, cities: City[], preferredInd
 
   const selectedIndustries = filters.industries ?? preferredIndustries;
   // Alle eller ingen valgt = ingen bransjefilter.
-  if (selectedIndustries.length > 0 && selectedIndustries.length < INDUSTRIES.length) {
+  if (filters.springWeek) {
+    where.push(`j.spring_week`);
+  } else if (selectedIndustries.length > 0 && selectedIndustries.length < INDUSTRIES.length) {
     // Stillinger uten kjent bransje vises også.
     where.push(`(j.industry = any(${p(pgArray(selectedIndustries))}::industry[]) or j.industry is null)`);
   }

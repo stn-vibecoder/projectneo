@@ -14,6 +14,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import postgres from "postgres";
+import { DEFAULT_SOURCE_BATCHES, REMOVE_REPLACED_MANUAL } from "../src/lib/db/default-sources";
 import { PG_TYPES, connectionOptions, databaseUrl } from "../src/lib/db/url";
 
 const url = databaseUrl();
@@ -83,12 +84,14 @@ async function main() {
               on conflict (id) do nothing`;
 
     // Standardkildene legges inn én gang. Sletter du en kilde i appen, kommer den ikke tilbake.
-    const [done] = await sql`select 1 from app_private.migrations where name = '__default_sources'`;
-    if (!done) {
-      const list = readFileSync(path.join(root, "supabase", "default-sources.json"), "utf8");
+    for (const batch of DEFAULT_SOURCE_BATCHES) {
+      const [done] = await sql`select 1 from app_private.migrations where name = ${batch.marker}`;
+      if (done) continue;
+      const list = readFileSync(path.join(root, "supabase", batch.file), "utf8");
       const insert = readFileSync(path.join(root, "supabase", "default-sources.sql"), "utf8");
       const res = await sql.unsafe(insert, [LOCAL_USER_ID, list]);
-      await sql`insert into app_private.migrations (name) values ('__default_sources')`;
+      await sql.unsafe(REMOVE_REPLACED_MANUAL, [LOCAL_USER_ID]);
+      await sql`insert into app_private.migrations (name) values (${batch.marker})`;
       console.log(`✓ ${res.count} standardkilder lagt inn.`);
     }
   }

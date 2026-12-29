@@ -21,12 +21,22 @@ type GreenhouseJob = {
   application_deadline?: string | null;
 };
 
+/**
+ * Stillingens eget sted gjelder. «offices» er ofte alle kontorene til selskapet,
+ * så de brukes bare når stedet mangler eller er vagt («Multiple locations»).
+ */
+function greenhouseLocations(j: GreenhouseJob): string[] {
+  const own = j.location?.name?.trim() ?? "";
+  if (own && !/multiple|various|several|flexible|global|worldwide|^n\/?a$/i.test(own)) return [own];
+  return [own, ...(j.offices ?? []).map((o) => o.location || o.name || "")].filter(Boolean);
+}
+
 export function parseGreenhouse(data: { jobs: GreenhouseJob[] }, source: SourceConfig): AdapterResult {
   const postings: RawPosting[] = data.jobs.map((j) => ({
     externalId: String(j.id),
     title: j.title,
     company: source.name || j.company_name || source.identifier,
-    locations: [j.location?.name ?? "", ...(j.offices ?? []).map((o) => o.location || o.name || "")].filter(Boolean),
+    locations: greenhouseLocations(j),
     url: j.absolute_url,
     description: encodedHtmlToText(j.content),
     deadline: toDate(j.application_deadline ?? null),

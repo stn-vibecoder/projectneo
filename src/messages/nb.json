@@ -94,6 +94,8 @@
     "cityFilter": "By",
     "all": "Alle",
     "allIndustries": "Alle bransjer",
+    "springWeek": "Spring week",
+    "springWeeks": "Spring weeks",
     "allPeriods": "Alle perioder",
     "allDeadlines": "Alle frister",
     "industryFilter": "Bransje",
@@ -382,7 +384,7 @@
       "audit": "Revisjon",
       "tech": "Tech",
       "industry": "Industri",
-      "other": "Annet"
+      "other": "Andre økonomjobber"
     },
     "period": {
       "summer": "Sommer",
@@ -429,7 +431,8 @@
       "nav": "NAV",
       "jobtech": "Arbetsförmedlingen",
       "adzuna": "Adzuna",
-      "bamboohr": "BambooHR"
+      "bamboohr": "BambooHR",
+      "oracle": "Oracle Recruiting"
     }
   },
   "calendar": {

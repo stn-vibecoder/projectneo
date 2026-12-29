@@ -7,6 +7,7 @@ import type { Job } from "@/lib/types";
 /** By, periode, bransje og frist for en stilling. */
 export function JobMeta({ job, today, deadline }: { job: Job; today: string; deadline?: string | null }) {
   const t = useTranslations("enums");
+  const tFeed = useTranslations("feed");
   const cities = job.cities.length ? job.cities.map((c) => t(`city.${c}`)).join(" · ") : job.location_raw;
   return (
     <div className="flex flex-col gap-2 text-sm">
@@ -23,6 +24,7 @@ export function JobMeta({ job, today, deadline }: { job: Job; today: string; dea
         </span>
       </div>
       <div className="flex flex-wrap gap-1.5">
+        {job.spring_week && <Badge>{tFeed("springWeek")}</Badge>}
         {job.period !== "unknown" && <Badge>{t(`period.${job.period}`)}</Badge>}
         {job.industry && <Badge>{t(`industry.${job.industry}`)}</Badge>}
       </div>

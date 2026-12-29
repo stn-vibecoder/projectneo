@@ -1,0 +1,91 @@
+{
+  "items": [
+    {
+      "TotalJobsCount": 3,
+      "requisitionList": [
+        {
+          "Id": "210739544",
+          "Title": "2027 Commercial & Investment Bank - Global Investment Banking Analyst Program - Off-Cycle Internship - Stockholm",
+          "PostedDate": "2026-12-10",
+          "PostingEndDate": null,
+          "PrimaryLocation": "STOCKHOLM, STOCKHOLM, Sweden",
+          "ShortDescriptionStr": "Spend your internship alongside the top professionals in the business to come up with solutions that shape the global economy",
+          "secondaryLocations": []
+        },
+        {
+          "Id": "210816694",
+          "Title": "2028 Global Investment Banking Summer Analyst Program",
+          "PostedDate": "2026-12-28",
+          "PostingEndDate": null,
+          "PrimaryLocation": "New York, NY, United States",
+          "ShortDescriptionStr": "Spend your summer alongside industry-leading professionals who contribute to high-profile transactions and drive growth globally.",
+          "secondaryLocations": [
+            {
+              "RequisitionLocationId": 300100733799804,
+              "GeographyNodeId": 100302248437739,
+              "GeographyId": 300000020675960,
+              "Name": "Boston, MA, United States",
+              "CountryCode": "US",
+              "Latitude": 42.35866,
+              "Longitude": -71.05674
+            },
+            {
+              "RequisitionLocationId": 300100733799805,
+              "GeographyNodeId": 100302248342504,
+              "GeographyId": 300000020701539,
+              "Name": "Chicago, IL, United States",
+              "CountryCode": "US",
+              "Latitude": 41.96397,
+              "Longitude": -87.93379
+            },
+            {
+              "RequisitionLocationId": 300100733799806,
+              "GeographyNodeId": 100302248342389,
+              "GeographyId": 300000020678161,
+              "Name": "Houston, TX, United States",
+              "CountryCode": "US",
+              "Latitude": 30.06844,
+              "Longitude": -95.21911
+            },
+            {
+              "RequisitionLocationId": 300100733799807,
+              "GeographyNodeId": 100302248437715,
+              "GeographyId": 300000020678217,
+              "Name": "Dallas, TX, United States",
+              "CountryCode": "US",
+              "Latitude": 32.92276,
+              "Longitude": -96.50192
+            },
+            {
+              "RequisitionLocationId": 300100733799808,
+              "GeographyNodeId": 100302248439803,
+              "GeographyId": 300000020705969,
+              "Name": "San Francisco, CA, United States",
+              "CountryCode": "US",
+              "Latitude": 37.77712,
+              "Longitude": -122.41964
+            },
+            {
+              "RequisitionLocationId": 300100733799809,
+              "GeographyNodeId": 100302248440435,
+              "GeographyId": 300000020696987,
+              "Name": "Los Angeles, CA, United States",
+              "CountryCode": "US",
+              "Latitude": 34.05349,
+              "Longitude": -118.24532
+            }
+          ]
+        },
+        {
+          "Id": "210811687",
+          "Title": "2027 Market Sales Analyst Internship – Emerging Talent Summer Experience Program",
+          "PostedDate": "2026-12-17",
+          "PostingEndDate": null,
+          "PrimaryLocation": "New York, NY, United States",
+          "ShortDescriptionStr": "Launch your career in global markets while gaining hands-on experience developing solutions for institutional clients.",
+          "secondaryLocations": []
+        }
+      ]
+    }
+  ]
+}

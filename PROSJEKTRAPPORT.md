@@ -111,7 +111,7 @@ Velges automatisk ut fra miljøvariabler (`authMode()` i `src/lib/env.ts`, `src/
 
 - **Åpne sider:** `/feed`, `/jobs/<id>`, `/login`, `/auth/*` og `/api/cron` (se `isPublicPath`). Resten sender til `/login?next=…`, og etter innlogging kommer man tilbake dit.
 - **Besøkende:** spørringer kjøres med `asAnon()` / `asViewer()` som rollen `anon`. RLS gir bare lesetilgang til felles `jobs` og `companies` (migrasjon `…13000001_public_read`).
-- **Standardvalg for besøkende:** alle fire byer og bransjene finans, konsulent og revisjon (`GUEST_PREFS` i `data.ts`).
+- **Standardvalg for besøkende:** alle fire byer og alle bransjer (`GUEST_PREFS` i `data.ts`). Stillingene er allerede silt for økonomer.
 - **Kilder er felles** og eies av systembrukeren (`SOURCES_OWNER_ID`).
   - Bare administratorer (`ADMIN_EMAILS`) ser Kilder-siden og kan endre den.
   - `requireSourceAdmin()` sjekker rollen og kjører spørringene som systembrukeren.
@@ -157,6 +157,7 @@ Velges automatisk ut fra miljøvariabler (`authMode()` i `src/lib/env.ts`, `src/
 | `…08000005_manual_sources_and_cleanup` | Manuelle kilder, `notes`/`sector`, sletter seed-data |
 | `…12000001_watchlist_and_rating` | `watchlist` og `applications.rating` (AAA/AA/A/BBB) |
 | `…12000002_merge_company_aliases` | Selskapsnavn normaliseres uten parenteser, og duplikater slås sammen |
+| `…29000001_spring_week` | Kolonnen `jobs.spring_week` (regnes ut fra tittelen) og kildetypen `oracle` |
 
 **Slik kjøres migrasjonene:**
 - **Lokalt:** `src/lib/db/bootstrap.ts` legger først inn `supabase/local/auth-stub.sql`, som etterligner Supabase sitt auth-skjema og roller. Deretter kjøres nye migrasjoner automatisk ved oppstart og ved nye filer, med logg i `public._local_migrations`.
@@ -178,7 +179,7 @@ Velges automatisk ut fra miljøvariabler (`authMode()` i `src/lib/env.ts`, `src/
 Flyten: **adapter → `normalizePosting` → `storePostings` → kildestatus.**
 
 1. Adapteren henter stillingene fra kilden.
-2. `normalizePosting` gjenkjenner byen og filtrerer på internship-ord.
+2. `normalizePosting` gjenkjenner byen, filtrerer på internship-ord og sjekker at stillingen er relevant for økonomer (`src/config/relevance.ts`). Bransjen settes samtidig.
 3. `storePostings` gjør dette:
    - kobler stillingen til kilden via `job_sources`;
    - fjerner duplikater med `dedupe_key` (normalisert selskap|tittel);
@@ -187,12 +188,16 @@ Flyten: **adapter → `normalizePosting` → `storePostings` → kildestatus.**
 **Adaptere:**
 - `ats.ts`: Greenhouse, Lever, Ashby, BambooHR og Teamtailor (via RSS).
 - `portals.ts`: NHHS (HTML) og Bindeleddet (API). Begge bak `STUDENT_PORTALS_ENABLED`.
+- `oracle.ts`: J.P. Morgan og Goldman Sachs, via Oracles dokumenterte REST-API. Søker bare etter studentprogrammer.
 - `public.ts`: NAV (inkrementell markør), Arbetsförmedlingen/JobTech og Adzuna.
 
 **Øvrige filer:**
 - `detect.ts` / `resolve.ts`: gjenkjenner en innlimt lenke og gjetter riktig jobbtavle.
 - `csv-import.ts`: CSV-import av en liste karrieresider. Hver rad blir enten en automatisk kilde eller en «følges manuelt»-lenke.
-- `src/config/internship-keywords.ts`: ordlistene INCLUDE/EXCLUDE (regex mot tittel).
+- `src/config/internship-keywords.ts`: ordlistene INCLUDE/EXCLUDE (regex mot tittel): er det et internship?
+- `src/config/relevance.ts`: er det relevant for økonomer, og hvilken bransje? Her ligger også mønsteret for spring weeks. Det samme mønsteret står i migrasjonen `…29000001`; en test sjekker at de er like.
+- `reviewStoredJobs` i `store.ts` går gjennom lagrede stillinger etter hver full henting, så nye regler også gjelder gamle stillinger. Stillinger noen har i trackeren, stenges ikke.
+- Kildene hentes fem om gangen, men lagres én om gangen (unngår duplikater).
 
 **Når hentingen kjører:**
 - Lokalt starter `src/instrumentation.ts` en henting hver 6. time, første gang etter 60 sekunder.
@@ -215,7 +220,7 @@ Flyten: **adapter → `normalizePosting` → `storePostings` → kildestatus.**
   - kurstavle med sparklines og forventede tilbud, vist først når noe er søkt;
   - pipeline-graf, trakt, porteføljeallokering (bransjer), watchlist-tabell, frister, «ikke hørt noe» og kalender.
 - **Stillinger** (`feed`):
-  - filtre: søk, byknapper, og rullgardiner for bransje, periode, frist og sortering;
+  - filtre: søk, byknapper, og rullgardiner for bransje (med eget valg for spring weeks), periode, frist og sortering;
   - én liste med faste kolonner, delt i grupper som følger sorteringen (`src/lib/tracker/feed-groups.ts`): frist, når stillingen dukket opp, eller forbokstav. Lange grupper viser 12 rader og «Vis alle»;
   - rader med «Ny»-merke, stjerne (watchlist) og Lagre-knapp. Hele raden lenker til `/jobs/[id]`;
   - forfallsprofil (graf), sammenslått som standard og skjult når ingen stillinger har frist.
@@ -287,6 +292,8 @@ Flyten: **adapter → `normalizePosting` → `storePostings` → kildestatus.**
 - De legges inn én gang for den faste brukeren, sammen med `supabase/default-sources.sql`:
   - på Postgres via `scripts/db-push.ts`, med markøren `__default_sources` i `app_private.migrations`;
   - lokalt via `bootstrap.ts`.
+- Pulje 2 (`supabase/default-sources-2.json`, 29.12.2026): 39 nye automatiske kilder, bl.a. J.P. Morgan, Goldman Sachs, NAV, Maven, GSA, DRW, William Blair og AlixPartners. Puljene styres av `src/lib/db/default-sources.ts`.
+- «Følges manuelt»-lenken fjernes når samme selskap hentes automatisk.
 - Slettede kilder kommer ikke tilbake.
 - Eieren har bekreftet at kildene vises på nettsiden.
 

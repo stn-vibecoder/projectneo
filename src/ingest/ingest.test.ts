@@ -6,10 +6,11 @@ import { isInternshipTitle } from "@/config/internship-keywords";
 import { bootstrap, LOCAL_USER } from "@/lib/db/bootstrap";
 import { wrap } from "@/lib/db/sql";
 import { parseAshby, parseGreenhouse, parseLever, parseTeamtailor } from "./adapters/ats";
+import { parseOracle, parseOracleId } from "./adapters/oracle";
 import { parseBindeleddet, parseNhhs } from "./adapters/portals";
 import { parseAdzuna, parseJobTech, parseNavEntry, scanNavPage } from "./adapters/public";
 import { dedupeKey, normalizePosting } from "./normalize";
-import { storePostings } from "./store";
+import { reviewStoredJobs, storePostings } from "./store";
 import type { RawPosting, SourceConfig } from "./types";
 
 const fx = (name: string) => readFileSync(path.join(__dirname, "__fixtures__", name), "utf8");
@@ -42,6 +43,8 @@ describe("internship-filter", () => {
     "LIA-praktik inom Lön, vt 2027",
     "Praktikplats Grafisk designer",
     "Summer Placement – Audit",
+    "Quantitative Research Intern – Master/PhD",
+    "2027 Spring Insights: Analyse & Trade at JPMorganChase - London",
   ])("tar med «%s»", (t) => expect(isInternshipTitle(t)).toBe(true));
 
   it.each([
@@ -52,6 +55,8 @@ describe("internship-filter", () => {
     "Intern utlysning: Rådgiver",
     "Sommervikar barnehage",
     "Internship Program Manager",
+    "2027 | Americas | Returnship Program | Controllers | Seasonal Intern",
+    "Quantitative Researcher Intern (PhD)",
     "Customer Success Manager - Finnish speaking",
     "Receptionist till intern reception på bank i city (vikariat)",
     "Tandhygienist till liten och trivsam praktik i Hässelby Strand.",
@@ -93,6 +98,12 @@ describe("adaptere (ekte svar, nedkortet)", () => {
     expect(intern).toMatchObject({ title: "Summer Analyst Intern 2027", company: "Stripe", deadline: "2026-12-01" });
     expect(intern.locations).toContain("London, UK");
     expect(r.postings[0].description).not.toContain("&lt;");
+  });
+  it("Greenhouse: selskapets andre kontorer gir ikke feil by", () => {
+    const offices = [{ name: "New York", location: "New York, United States" }, { name: "Sydney", location: "Sydney, Australia" }];
+    const job = (name: string) => ({ id: 1, title: "Trading Intern", absolute_url: "u", location: { name }, offices });
+    const r = parseGreenhouse({ jobs: [job("Sydney, Australia"), job("Multiple Locations")] }, source());
+    expect(r.postings.map((p) => normalizePosting(p, source())?.cities ?? null)).toEqual([null, ["new_york"]]);
   });
   it("Lever", () => {
     const r = parseLever(json("lever.json"), source({ name: "Palantir" }));
@@ -214,6 +225,53 @@ describe("lagring (Postgres i minnet)", () => {
     // Fortsatt åpen fordi kilde A ikke har den aktiv? Den ble deaktivert i A tidligere -> nå stengt.
     expect(await count("title = 'Summer Analyst 2027' and status = 'closed'")).toBe(1);
   });
+});
+
+describe("Oracle Recruiting", () => {
+  const src = source({ name: "J.P. Morgan", identifier: "jpmc.fa.oraclecloud.com|CX_1001" });
+  it("leser stillingslista", () => {
+    const r = parseOracle(json("oracle.json"), src);
+    expect(r).toHaveLength(3);
+    const ib = r.find((p) => p.title.includes("Off-Cycle"))!;
+    expect(ib.url).toMatch(/^https:\/\/jpmc\.fa\.oraclecloud\.com\/hcmUI\/CandidateExperience\/en\/sites\/CX_1001\/job\/\d+$/);
+    expect(normalizePosting(ib, src)).toMatchObject({ cities: ["stockholm"], industry: "finance" });
+  });
+  it("godtar bare Oracle sine egne adresser", () => {
+    expect(() => parseOracleId("evil.example.com|CX_1")).toThrow();
+    expect(() => parseOracleId("jpmc.fa.oraclecloud.com|CX_1,limit=1")).toThrow();
+  });
+});
+
+describe("gjennomgang av lagrede stillinger", () => {
+  it("stenger irrelevante, retter bransje, regner ut spring week og lar trackeren være i fred", async () => {
+    const db = await PGlite.create();
+    await bootstrap(db, path.join(__dirname, "..", ".."), { seed: false, localUser: true, defaultSources: false });
+    const [{ id: cid }] = (await db.query<{ id: string }>(`insert into companies (name) values ('Ukjent Selskap') returning id`)).rows;
+    const add = async (title: string) =>
+      (
+        await db.query<{ id: string }>(
+          `insert into jobs (company_id, title, cities, source) values ($1, $2, '{oslo}', 'nav') returning id`,
+          [cid, title],
+        )
+      ).rows[0].id;
+    await add("Sommerjobb sykepleier");
+    await add("Finance Intern");
+    await add("2027 Spring Insights: Analyse & Trade");
+    const tracked = await add("Sommerjobb kokk");
+    await db.query(
+      `insert into applications (user_id, job_id, status_id) values ($1, $2, (select id from application_statuses where user_id = $1 limit 1))`,
+      [LOCAL_USER.id, tracked],
+    );
+    const r = await db.transaction((tx) => reviewStoredJobs(wrap(tx)));
+    expect(r.closed).toBe(1);
+    const rows = (await db.query(`select title, status::text, industry::text, spring_week from jobs order by title`)).rows;
+    expect(rows).toEqual([
+      { title: "2027 Spring Insights: Analyse & Trade", status: "open", industry: "other", spring_week: true },
+      { title: "Finance Intern", status: "open", industry: "finance", spring_week: false },
+      { title: "Sommerjobb kokk", status: "open", industry: null, spring_week: false },
+      { title: "Sommerjobb sykepleier", status: "closed", industry: null, spring_week: false },
+    ]);
+  }, 60_000);
 });
 
 describe("BambooHR", () => {

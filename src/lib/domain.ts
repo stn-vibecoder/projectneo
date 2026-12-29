@@ -7,8 +7,17 @@ export type City = (typeof CITIES)[number];
 export const INDUSTRIES = ["finance", "consulting", "audit", "tech", "industry", "other"] as const;
 export type Industry = (typeof INDUSTRIES)[number];
 
-/** Forhåndsvalgt i onboarding: appen retter seg først mot økonomistudenter. */
-export const DEFAULT_INDUSTRIES = ["finance", "consulting", "audit"] as const satisfies readonly Industry[];
+/**
+ * Eget valg i «Bransje»-filteret i feeden: bare spring weeks. Det er ikke en
+ * bransje i databasen – en spring week hos en bank ligger også under finans.
+ */
+export const SPRING_WEEK = "spring_week";
+
+/**
+ * Forhåndsvalgt i onboarding og for besøkende: alle. Hentede stillinger er
+ * allerede silt til det som er relevant for økonomer (src/config/relevance.ts).
+ */
+export const DEFAULT_INDUSTRIES = INDUSTRIES;
 
 export const PERIODS = ["summer", "autumn", "winter", "full_year", "unknown"] as const;
 export type Period = (typeof PERIODS)[number];

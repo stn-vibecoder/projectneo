@@ -6,6 +6,7 @@ export const SOURCE_TYPES = [
   "ashby",
   "teamtailor",
   "bamboohr",
+  "oracle",
   "nhhs",
   "bindeleddet",
   "nav",

@@ -2,8 +2,9 @@ import "server-only";
 import { asService } from "@/lib/db";
 import type { Industry } from "@/lib/domain";
 import { ADAPTERS } from "./adapters";
+import { mapLimited } from "./parallel";
 import { normalizePosting } from "./normalize";
-import { storePostings, type StoreSummary } from "./store";
+import { reviewStoredJobs, storePostings, type StoreSummary } from "./store";
 import type { SourceConfig, SourceType } from "./types";
 
 export type RunResult =
@@ -22,6 +23,20 @@ type SourceRow = {
 
 const g = globalThis as typeof globalThis & { __ingestRunning?: Set<string> };
 const running = (g.__ingestRunning ??= new Set());
+
+/**
+ * Kildene hentes parallelt, men lagres én om gangen. Ellers kan to kilder med
+ * samme stilling lagre den samtidig, og da blir den liggende dobbelt.
+ */
+let lastStore: Promise<unknown> = Promise.resolve();
+function storeInTurn<T>(fn: () => Promise<T>): Promise<T> {
+  const next = lastStore.then(fn, fn);
+  lastStore = next.catch(() => {});
+  return next;
+}
+
+/** Antall kilder som hentes samtidig (ulike nettsteder, så ingen får flere kall om gangen). */
+const PARALLEL = 5;
 
 /** Henter én kilde. Nettverk skjer utenfor databasetransaksjonen. */
 export async function runSource(sourceId: string): Promise<RunResult> {
@@ -45,10 +60,11 @@ export async function runSource(sourceId: string): Promise<RunResult> {
       .map((p) => normalizePosting(p, config))
       .filter((p): p is NonNullable<typeof p> => p !== null);
 
-    const summary = await asService(async (sql) => {
+    const summary = await storeInTurn(() => asService(async (sql) => {
       const s = await storePostings(sql, src.id, src.type, normalized, {
         complete: result.complete,
         removedIds: result.removedIds,
+        keepIds: result.postings.map((p) => p.externalId),
       });
       await sql.query(
         `update sources set last_run_at = now(), last_status = 'ok', last_error = null,
@@ -62,7 +78,7 @@ export async function runSource(sourceId: string): Promise<RunResult> {
         ],
       );
       return s;
-    });
+    }));
     return { ok: true, sourceId, name: src.name, found: result.total ?? result.postings.length, internships: normalized.length, ...summary };
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
@@ -78,7 +94,7 @@ export async function runSource(sourceId: string): Promise<RunResult> {
   }
 }
 
-/** Henter alle aktive kilder (for én bruker, eller alle hvis userId mangler), én om gangen. */
+/** Henter alle aktive kilder (for én bruker, eller alle hvis userId mangler), noen få om gangen. */
 export async function runAllSources(userId?: string): Promise<RunResult[]> {
   const ids = await asService((sql) =>
     sql.query<{ id: string }>(
@@ -86,7 +102,7 @@ export async function runAllSources(userId?: string): Promise<RunResult[]> {
       userId ? [userId] : [],
     ),
   );
-  const results: RunResult[] = [];
-  for (const { id } of ids) results.push(await runSource(id));
+  const results = await mapLimited(ids, PARALLEL, ({ id }) => runSource(id));
+  await asService((sql) => reviewStoredJobs(sql));
   return results;
 }

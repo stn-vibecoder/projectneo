@@ -16,7 +16,8 @@ import { normalizePosting } from "@/ingest/normalize";
 import { runAllSources, runSource, type RunResult } from "@/ingest/run";
 import { closeOrphans } from "@/ingest/store";
 import { sectorToIndustry, toImportRows } from "@/ingest/csv-import";
-import { mapLimited, resolveRow } from "@/ingest/resolve";
+import { mapLimited } from "@/ingest/parallel";
+import { resolveRow } from "@/ingest/resolve";
 import { isSourceType, type SourceConfig, type SourceType } from "@/ingest/types";
 import { fail, ok, type ActionResult } from "./result";
 

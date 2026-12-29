@@ -7,7 +7,8 @@
  *  2. Titler med et økonomifag (finans, revisjon, controller …) beholdes.
  *  3. Nøytrale titler («Summer Internship 2027») beholdes bare hvis selskapet
  *     er innen bank/finans, konsulent eller revisjon, hvis stillingen kommer fra
- *     en studentportal for økonomer, eller hvis teksten ber om økonomistudenter.
+ *     en studentportal for økonomer, eller hvis teksten ber om økonomistudenter
+ *     og tittelen ikke nevner noe annet fag.
  */
 import type { Industry } from "@/lib/domain";
 
@@ -15,9 +16,17 @@ import type { Industry } from "@/lib/domain";
 const HARD_EXCLUDE =
   /\b(software|developers?|utvikler(e|en)?|systemutvikl\w*|utvecklare|systemutveck\w*|programmer(er|are|ing)|programmerare|back-?end|front-?end|full-?stack|devops|sre|fpga|asic|hardware|firmware|embedded|cyber\s?security|ingeniør\w*|ingenjör\w*|(mechanical|electrical|civil|structural|network|systems?|platform|cloud|data|site reliability|machine learning|ml|ai|devops|security|process|chemical|production|test|qa)\s+engineer(s|ing)?|engineering\s+(intern|internship|summer|analyst|placement|trainee)\w*|ux|ui|(graphic|product|interior|fashion|web|game)\s+design(er)?|grafisk\s+\w+|industridesign\w*|human resources|hr|rekrytering\w*|rekruttering\w*|recruit(ment|er|ing)|talent (acquisition|operations)|people (partner|operations)|sykeplei\w*|sjuksköter\w*|undersköter\w*|nurs(e|ing)|clinical|medicinsk\w*|medisinsk\w*|tandl\w*|tannl\w*|veterin\w*|farmas\w*|farmac\w*|psykolog\w*|psycholog\w*|barnehage\w*|förskol\w*|lærer\w*|lärar\w*|pedagog\w*|teacher|socionom\w*|sosionom\w*|kock\w*|kokk\w*|chef|servit\w*|barista|frisör\w*|frisør\w*|butikk?s?(medarbeider|medarbetare|jobb|biträde|säljare)?|lager\w*|warehouse|renhold\w*|städ\w*|chaufför\w*|sjåfør\w*|elektriker\w*|snickare|tømrer\w*|journalis\w*|redaksjon\w*|redaktion\w*|fotograf\w*|photograph\w*|videograph\w*|arkitekt\w*|architect(ure)?|museum|arkeolog\w*|biolog\w*|kjemi\w*|kemi\w*|laborator\w*|laborant\w*|fashion|mode)\b/i;
 
+/** Helse, omsorg, service og praktisk arbeid. Vanlige sommerjobber hos NAV og Arbetsförmedlingen, men aldri for økonomer. */
+const HARD_EXCLUDE_JOBS =
+  /(?<!\p{L})(\p{L}*pleier(e|en)?|helsefag\p{L}*|helsearbeid\p{L}*|\p{L}*helsetjenest\p{L}*|vernepl\p{L}*|omsorg\p{L}*|omvårdnad\p{L}*|vårdbiträde\p{L}*|vårdare|skötare|boendestöd\p{L}*|stödassistent\p{L}*|personlig(a)? assisten\p{L}*|brukerstyrt\p{L}*|miljø(arbeid|terap|veiled)\p{L}*|avhengighet\p{L}*|rusomsorg\p{L}*|psykiatri\p{L}*|psykisk\p{L}*|ambulanse\p{L}*|ambulans\p{L}*|jordmor|barnmorska|lege(r|n)?|läkar\p{L}*|fysioterap\p{L}*|ergoterap\p{L}*|arbetsterap\p{L}*|bioingeniør\p{L}*|radiograf\p{L}*|barnevern\p{L}*|fritids(led|arbeid|assist)\p{L}*|badevakt\p{L}*|badvakt\p{L}*|vekter\p{L}*|väktare|butikk?\p{L}*|salgsmedarbeider\p{L}*|(telefon|dør|gate)sal\p{L}*|kasse\p{L}*|restaurant\p{L}*|restaurang\p{L}*|kjøkken\p{L}*|kök\p{L}*|kafé\p{L}*|bartender\p{L}*|hotell?\p{L}*|resepsjon\p{L}*|gartner\p{L}*|trädgård\p{L}*|parkarbeid\p{L}*|anleggs\p{L}*|bygg(e|arbeid)\p{L}*|vaktmester\p{L}*|vaktmäst\p{L}*|operatør\p{L}*|operatör\p{L}*|mekaniker\p{L}*|montør\p{L}*|montör\p{L}*|rørlegger\p{L}*|postbud\p{L}*|brevbär\p{L}*|bud(bil)?|care assistant|carer|healthcare assistant|retail assistant|lifeguard)(?!\p{L})/iu;
+
 /** Som regel feil fag, men greit når tittelen også sier f.eks. finans eller skatt. */
 const SOFT_EXCLUDE =
-  /\b(technology|tech|teknologi|teknik|teknikk|it|engineer(s|ing)?|data\s+scien(ce|tist)s?|data\s+analytics|(machine|deep) learning|artificial intelligence|ai|cyber|privacy|legal|law|juridi\w*|jurist\w*|advokat\w*|paralegal|juss\w*|design(er)?|communications?|kommunikation\w*|kommunikasjon\w*|social media|content|event|events|administrative|administrativ\w*|receptionist|resepsjonist|office assistant|facilities)\b/i;
+  /\b(technology|tech|teknologi|teknik|teknikk|it|engineer(s|ing)?|data\s+scien(ce|tist)s?|data\s+analytics|(machine|deep) learning|artificial intelligence|ai|cyber|privacy|legal|law|juridi\w*|jurist\w*|advokat\w*|paralegal|juss\w*|helse\w*|hälso\w*|sykehus\w*|sjukhus\w*|forskningsassisten\w*|research assistants?|design(er)?|communications?|kommunikation\w*|kommunikasjon\w*|social media|content|event|events|administrative|administrativ\w*|receptionist|resepsjonist|office assistant|facilities)\b/i;
+
+/** Tydelige økonomiroller: greit også når tittelen har et «mykt» feil ord, f.eks. «Controller – helse». */
+const CLEAR_ROLE =
+  /\b(økonomi|økonom(er|en|medarbeider|student\w*)?|siviløkonom\w*|ekonomi|ekonom(er|en|assistent)?|economics|economist|controller\w*|regnskap\w*|redovisning\w*|account(ing|ant)|fp&a)\b/i;
 
 /** Ser ut som noe annet, men er økonomi. Fjernes før utelukkelsene sjekkes. */
 const SAFE_PHRASES =
@@ -80,7 +89,19 @@ export function isSpringWeek(title: string): boolean {
 
 /** Tittelen hører klart til et annet fag (brukes også for å slippe unødige oppslag). */
 export function isOtherField(title: string): boolean {
-  return HARD_EXCLUDE.test(title.replace(SAFE_PHRASES, " "));
+  const t = title.replace(SAFE_PHRASES, " ");
+  return HARD_EXCLUDE.test(t) || HARD_EXCLUDE_JOBS.test(t);
+}
+
+/** Ord som ikke sier noe om faget: «Sommerjobb 2027 i Oslo», «Summer internship programme». */
+const GENERIC_WORDS =
+  /^(sommer|summer|sommar|vinter|winter|høst|höst|autumn|vår|spring|\w*jobb(er|en|a)?|\w*student(er|en|s)?|\w*intern(s|ship|ships)?|\w*praktikant(er|en)?|praktikk?|praktikplats(er)?|praksis|trainees?|\w*programme?t?|placements?|off|cycle|analysts?|associates?|søker|söker|vil|du|vi|deg|dig|oss|våre?|som|med|til|till|for|för|hos|på|og|och|and|the|our|with|join|at|in|i|oslo|stockholm|london|new|york|norge|norway|sverige|sweden|uk|karriere|career|spennende|spännande)$/i;
+
+/** Tittelen sier ingenting om faget (selskapets eget navn regnes ikke med). */
+function isNeutralTitle(title: string, company: string): boolean {
+  const words = (s: string) => s.toLowerCase().match(/\p{L}+/gu) ?? [];
+  const own = new Set(words(company));
+  return words(title).every((w) => own.has(w) || GENERIC_WORDS.test(w));
 }
 
 export type RelevanceInput = {
@@ -108,10 +129,10 @@ export function classifyPosting(p: RelevanceInput): Industry | null {
   if (spring && isCore(company)) return company;
 
   const title = p.title.replace(SAFE_PHRASES, " ");
-  if (HARD_EXCLUDE.test(title)) return null;
+  if (isOtherField(p.title)) return null;
 
   const field = FIELD.find((f) => f.re.test(p.title))?.industry ?? null;
-  if (SOFT_EXCLUDE.test(title) && !isCore(field)) return null;
+  if (SOFT_EXCLUDE.test(title) && !isCore(field) && !CLEAR_ROLE.test(title)) return null;
 
   if (field) {
     // Revisjonsselskapene har også konsulent- og finansavdelinger: da styrer tittelen.
@@ -120,6 +141,8 @@ export function classifyPosting(p: RelevanceInput): Industry | null {
   }
 
   if (isCore(company)) return company;
-  if (spring || p.studentPortal || STUDY_SIGNAL.test(p.description ?? "")) return company ?? "other";
+  if (spring || p.studentPortal) return company ?? "other";
+  // Teksten alene avgjør bare når tittelen ikke peker mot et annet fag.
+  if (isNeutralTitle(p.title, p.company) && STUDY_SIGNAL.test(p.description ?? "")) return company ?? "other";
   return null;
 }

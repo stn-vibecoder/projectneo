@@ -68,6 +68,15 @@ describe("relevans for økonomer", () => {
     ["LIA-praktik – Grafisk designer", "Ukjent AB"],
     ["Praktik inom rekrytering och konsultmatchning", "Bemanning AB"],
     ["Sommerjobb sykepleier", "Oslo kommune"],
+    ["Sommerjobber som forskningsassistent 2027", "Norsk Regnesentral STI"],
+    ["Helsefagarbeider – spennende sommerjobb innen rus- og avhengighetsbehandling", "Oslo universitetssykehus HF"],
+    ["Vernepleier – spennende sommerjobb innen rus- og avhengighetsbehandling voksen", "Oslo universitetssykehus HF"],
+    ["Sommerjobb i hjemmetjenesten", "Bydel Frogner"],
+    ["Sommerjobb som salgsmedarbeider", "Klesbutikken AS"],
+    ["Sommarjobb som vårdbiträde", "Stockholms stad"],
+    ["Sommarjobb som kökspersonal", "Skansen"],
+    ["Miljøarbeider sommerjobb – risikoutsatt ungdom", "Oslo kommune"],
+    ["Sommerjobb som ambulansearbeider", "Capital Helse AS"],
     ["Trainee", "Ukjent AS"],
     ["Praktikant", "Riksdagsförvaltningen"],
     ["Summer Intern – Mechanical Engineering", "Ukjent Ltd"],
@@ -75,6 +84,17 @@ describe("relevans for økonomer", () => {
     ["Deep Learning Research Intern", "IMC Trading"],
     ["People Partner Intern", "Robinhood"],
   ])("forkaster «%s» (%s)", (t, c) => expect(cls(t, c)).toBeNull());
+
+  it("økonomiord i teksten redder ikke en tittel fra et annet fag", () => {
+    const description = "Vi er 200 ansatte innen alt fra matematikk til samfunnsøkonomi.";
+    expect(cls("Sommerjobber som forskningsassistent 2027", "Norsk Regnesentral", { description })).toBeNull();
+    expect(cls("Sommerjobb i skogen", "Ukjent AS", { description })).toBeNull();
+    expect(cls("Sommerjobb hos Ukjent 2027", "Ukjent AS", { description })).toBe("other");
+    // Økonomijobber på sykehus og i helse er fortsatt med.
+    expect(cls("Sommerjobb controller – helse", "Oslo universitetssykehus HF")).toBe("other");
+    expect(cls("Research Assistant Intern, Economics", "Ukjent Ltd")).toBe("other");
+    expect(cls("Research Assistant Intern, Finance", "Ukjent Ltd")).toBe("finance");
+  });
 
   it("nøytral tittel: teksten eller en studentportal avgjør", () => {
     expect(cls("Sommerjobb 2027", "Ukjent AS", { description: "Vi søker deg som er siviløkonomstudent." })).toBe("other");

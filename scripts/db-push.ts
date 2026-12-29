@@ -15,6 +15,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import postgres from "postgres";
 import { DEFAULT_SOURCE_BATCHES, REMOVE_REPLACED_MANUAL } from "../src/lib/db/default-sources";
+import { wrap } from "../src/lib/db/sql";
+import { reviewStoredJobs } from "../src/ingest/store";
 import { PG_TYPES, connectionOptions, databaseUrl } from "../src/lib/db/url";
 
 const url = databaseUrl();
@@ -93,6 +95,26 @@ async function main() {
       await sql.unsafe(REMOVE_REPLACED_MANUAL, [LOCAL_USER_ID]);
       await sql`insert into app_private.migrations (name) values (${batch.marker})`;
       console.log(`✓ ${res.count} standardkilder lagt inn.`);
+    }
+  }
+
+  // Nye filterregler skal gjelde med en gang, ikke først etter nattens henting.
+  // Forhåndsvisninger deler database med nettsiden og skal ikke endre stillingene der.
+  if (process.env.VERCEL_ENV !== "preview") {
+    try {
+      const res = await sql.begin((tx) =>
+        reviewStoredJobs(
+          wrap({
+            query: async <T,>(text: string, params: unknown[] = []) => ({
+              rows: (await tx.unsafe(text, params as never[])) as unknown as T[],
+            }),
+          }),
+        ),
+      );
+      console.log(`✓ Stillinger gjennomgått: ${res.closed} stengt, ${res.updated} fikk ny bransje.`);
+    } catch (e) {
+      // Rydding skal aldri stoppe en publisering; nattens henting prøver igjen.
+      console.warn("! Gjennomgang av stillinger feilet:", e instanceof Error ? e.message : e);
     }
   }
 

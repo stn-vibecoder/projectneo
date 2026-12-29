@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   // PGlite (lokal database) laster egne wasm-filer og skal ikke pakkes av bundleren.
   serverExternalPackages: ["@electric-sql/pglite"],
   partialPrefetching: true,
+  // Innstillinger er fjernet: gamle bokmerker havner i Stillinger.
+  redirects: async () => [{ source: "/settings", destination: "/feed", permanent: false }],
   turbopack: {
     // Det finnes en package-lock.json i hjemmemappen; pek Turbopack på prosjektet.
     root: process.cwd(),

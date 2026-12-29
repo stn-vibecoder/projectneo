@@ -53,6 +53,7 @@ import {
 } from "@/lib/tracker/status-logic";
 import type { ApplicationWithRelations } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { GhostingMenu } from "./ghosting-menu";
 
 export const metadata = { title: "Oversikt" };
 
@@ -537,7 +538,7 @@ async function DashboardContent() {
       )}
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
-        <div className="flex flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-6">
           <Card>
             <CardHeader title={t("dashboard.funnel")} description={t("dashboard.funnelHelp")} />
             <ol className="flex flex-col gap-3 p-4 sm:p-5">
@@ -619,6 +620,7 @@ async function DashboardContent() {
                 </span>
               }
               description={t("dashboard.ghostedHelp")}
+              action={<GhostingMenu days={ghostingDays} />}
             />
             {ghosted.length === 0 ? (
               <p className="p-4 text-sm text-muted sm:p-5">{t("dashboard.noGhosted")}</p>

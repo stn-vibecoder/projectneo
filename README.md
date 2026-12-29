@@ -38,11 +38,11 @@ bransjer), og så er du inne.
 7. **Detaljside:** Datoer, neste steg, lenker til CV og søknad, notater,
    kontaktpersoner og historikk. Alle statusendringer logges automatisk.
 8. **Dashboard:** Antall søkt, svarrate, intervjuer, tilbud, trakt, kommende
-   frister, neste steg og «ikke hørt noe på X dager». X kan endres under Innstillinger.
+   frister, neste steg og «ikke hørt noe på X dager». X velges rett på kortet.
 9. **Manuell stilling:** «Legg til stilling». Lim inn en lenke og trykk «Hent info».
    Mange karrieresider har strukturerte data som fyller ut feltene.
-10. **Innstillinger:** Endre byer og bransjer, gi statuser nytt navn, bytt farge,
-    endre rekkefølge, legg til egne statuser. Bytt mellom lys og mørk modus.
+10. **Tilpasning:** Byer og bransjer du velger i Stillinger huskes. Statusene endres
+    med «Rediger statuser» i Søknader. Navn, lys/mørk modus og utlogging ligger i kontomenyen.
 
 ## Kilder (automatisk henting av stillinger)
 

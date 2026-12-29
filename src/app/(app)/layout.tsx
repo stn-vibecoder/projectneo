@@ -17,11 +17,12 @@ async function OnboardingGate({ children }: { children: React.ReactNode }) {
 }
 
 /** Mens innloggingen sjekkes: vis menyen som for en besøkende. */
-const GUEST: Account = { mode: AUTH_MODE, signedIn: AUTH_MODE === "local", email: null, admin: AUTH_MODE === "local" };
+const GUEST: Account = { mode: AUTH_MODE, signedIn: AUTH_MODE === "local", email: null, name: null, admin: AUTH_MODE === "local" };
 
 async function account(): Promise<Account> {
   const user = await getCurrentUser();
-  return { mode: AUTH_MODE, signedIn: Boolean(user), email: user?.email ?? null, admin: isAdmin(user) };
+  const name = user ? ((await getProfile()).profile?.display_name ?? null) : null;
+  return { mode: AUTH_MODE, signedIn: Boolean(user), email: user?.email ?? null, name, admin: isAdmin(user) };
 }
 
 async function SidebarForUser() {

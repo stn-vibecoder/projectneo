@@ -28,7 +28,7 @@ function StatusFields({
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <span className={cn("size-2.5 shrink-0 rounded-full", statusColor(draft.color).dot)} />
         <Input
-          aria-label={t("settings.statusLabel")}
+          aria-label={t("statuses.label")}
           id={`${idPrefix}-label`}
           value={draft.label}
           maxLength={40}
@@ -37,7 +37,7 @@ function StatusFields({
         />
       </div>
       <Select
-        aria-label={t("settings.statusCategory")}
+        aria-label={t("statuses.category")}
         value={draft.category}
         onChange={(e) => onChange({ ...draft, category: e.target.value as StatusCategory })}
         className="h-9 sm:w-48"
@@ -49,7 +49,7 @@ function StatusFields({
         ))}
       </Select>
       <Select
-        aria-label={t("settings.statusColor")}
+        aria-label={t("statuses.color")}
         value={draft.color}
         onChange={(e) => onChange({ ...draft, color: e.target.value })}
         className="h-9 sm:w-32"
@@ -120,7 +120,7 @@ function StatusRow({ status, first, last }: { status: ApplicationStatus; first: 
             <Button
               size="sm"
               disabled={pending || !draft.label.trim()}
-              onClick={() => run(() => updateStatus(status.id, draft), t("settings.saved"))}
+              onClick={() => run(() => updateStatus(status.id, draft), t("statuses.saved"))}
             >
               {t("common.save")}
             </Button>
@@ -165,7 +165,7 @@ export function StatusEditor({ statuses }: { statuses: ApplicationStatus[] }) {
         <StatusFields draft={draft} onChange={setDraft} idPrefix="new" />
         <Button type="submit" size="sm" variant="secondary" disabled={pending || !draft.label.trim()}>
           <Plus />
-          {t("settings.addStatus")}
+          {t("statuses.add")}
         </Button>
       </form>
     </div>

@@ -15,7 +15,6 @@ const statusInput = z.object({
 });
 
 function revalidate() {
-  revalidatePath("/settings");
   revalidatePath("/tracker");
   revalidatePath("/dashboard");
 }
@@ -54,7 +53,7 @@ export async function updateStatus(
   return run(() =>
     asUser(user.id, async (sql) => {
       if (parsed.data.category !== "saved" && (await otherSavedCount(sql, id)) === 0) {
-        throw new UserError(t("settings.lastOfCategory"));
+        throw new UserError(t("statuses.lastOfCategory"));
       }
       await sql.query(`update application_statuses set label = $2, category = $3, color = $4 where id = $1`, [
         id,
@@ -96,13 +95,13 @@ export async function deleteStatus(id: string): Promise<ActionResult> {
       );
       if (!status) throw new Error("Fant ikke status");
       if (status.category === "saved" && (await otherSavedCount(sql, id)) === 0) {
-        throw new UserError(t("settings.lastOfCategory"));
+        throw new UserError(t("statuses.lastOfCategory"));
       }
       const [used] = await sql.query<{ n: number }>(
         `select count(*)::int as n from applications where status_id = $1`,
         [id],
       );
-      if ((used?.n ?? 0) > 0) throw new UserError(t("settings.statusInUse"));
+      if ((used?.n ?? 0) > 0) throw new UserError(t("statuses.inUse"));
       await sql.query(`delete from application_statuses where id = $1`, [id]);
     }),
   );

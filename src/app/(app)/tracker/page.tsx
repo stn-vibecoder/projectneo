@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { getApplications, getStatuses, todayInOslo } from "@/lib/data";
 import { cn } from "@/lib/utils";
 import { Board } from "./board";
+import { StatusDialog } from "./status-dialog";
 import { Spreadsheet } from "./spreadsheet";
 import { toTrackerItem } from "./types";
 
@@ -93,6 +94,7 @@ async function TrackerContent({ searchParams }: PageProps<"/tracker">) {
               <Archive />
               {t("tracker.showArchived")}
             </Link>
+            <StatusDialog statuses={statuses} />
           </>
         }
       />

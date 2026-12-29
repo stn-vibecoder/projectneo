@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 export type FilterOption = { value: string; label: string; icon?: React.ReactNode };
 
 /** Åpen/lukket-tilstand som lukkes ved klikk utenfor eller Esc. */
-function usePopover() {
+export function usePopover() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {

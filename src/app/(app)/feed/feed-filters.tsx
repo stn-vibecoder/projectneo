@@ -22,6 +22,8 @@ import {
   Sun,
   X,
 } from "lucide-react";
+import { toast } from "sonner";
+import { rememberFeedChoice } from "@/lib/actions/preferences";
 import { CityIcon } from "@/components/city-icon";
 import { FilterMenu, MultiFilterMenu } from "@/components/ui/filter-menu";
 import {
@@ -34,15 +36,6 @@ import {
   type Period,
 } from "@/lib/domain";
 import { cn } from "@/lib/utils";
-
-const FILTER_KEYS = [
-  "watch",
-  "city",
-  "industry",
-  "period",
-  "deadline",
-  "q",
-] as const;
 
 const INDUSTRY_ICONS: Record<Industry, React.ReactNode> = {
   finance: <Landmark />,
@@ -60,9 +53,6 @@ const PERIOD_ICONS: Record<Period, React.ReactNode> = {
   full_year: <CalendarRange />,
   unknown: <CircleHelp />,
 };
-
-const sameSet = (a: readonly string[], b: readonly string[]) =>
-  a.length === b.length && a.every((x) => b.includes(x));
 
 /** Én klikkbar knapp i filterpanelet. Gulltonet når den er valgt. */
 function Chip({
@@ -100,9 +90,7 @@ function Chip({
 
 export function FeedFilters({
   cities,
-  defaultCities,
   industries,
-  defaultIndustries,
   springWeek,
   periods,
   deadline,
@@ -113,9 +101,7 @@ export function FeedFilters({
   signedIn,
 }: {
   cities: City[];
-  defaultCities: City[];
   industries: Industry[];
-  defaultIndustries: Industry[];
   springWeek: boolean;
   periods: Period[];
   deadline: string;
@@ -145,18 +131,29 @@ export function FeedFilters({
   }
 
   /**
-   * Byer og bransjer: minst én må være valgt. Er utvalget likt standardvalget
-   * (fra Innstillinger), fjernes parameteren fra adressen.
+   * Byer og bransjer: minst én må være valgt. For innloggede huskes valget til
+   * neste gang. Adressen har alltid med valget deres (også «all»), så den
+   * gjelder foran det som sist ble lagret.
    */
-  function setRequired<T extends string>(
-    key: string,
-    all: readonly T[],
-    value: T[],
-    defaults: T[],
-  ) {
+  const inUrl = <T extends string>(all: readonly T[], value: T[]) =>
+    value.length < all.length ? value.join(",") : signedIn ? "all" : "";
+  function remember(choice: { cities?: City[]; industries?: Industry[] }) {
+    if (!signedIn) return;
+    void rememberFeedChoice(choice).then((res) => {
+      if (!res.ok) toast.error(res.error);
+    });
+  }
+  function setCities(value: City[]) {
     if (value.length === 0) return;
-    const ordered = all.filter((x) => value.includes(x));
-    update({ [key]: sameSet(ordered, defaults) ? "" : ordered.join(",") });
+    const list = CITIES.filter((c) => value.includes(c));
+    update({ city: inUrl(CITIES, list) });
+    remember({ cities: list });
+  }
+  function setIndustries(value: Industry[]) {
+    if (value.length === 0) return;
+    const list = INDUSTRIES.filter((i) => value.includes(i));
+    update({ industry: inUrl(INDUSTRIES, list) });
+    remember({ industries: list });
   }
   function toggle<T extends string>(list: T[], item: T): T[] {
     return list.includes(item)
@@ -172,8 +169,9 @@ export function FeedFilters({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
 
-  const hasFilters = FILTER_KEYS.some((k) => params.get(k));
   const allCities = cities.length === CITIES.length;
+  const hasFilters =
+    !allCities || industries.length < INDUSTRIES.length || springWeek || watch || periods.length > 0 || !!deadline || !!params.get("q");
   const allIndustries = !springWeek && industries.length === INDUSTRIES.length;
 
   const sortOptions = [
@@ -223,9 +221,7 @@ export function FeedFilters({
       >
           <Chip
             on={allCities}
-            onClick={() =>
-              setRequired("city", CITIES, [...CITIES], defaultCities)
-            }
+            onClick={() => setCities([...CITIES])}
           >
             {t("feed.all")}
           </Chip>
@@ -235,14 +231,7 @@ export function FeedFilters({
               on={!allCities && cities.includes(c)}
               icon={<CityIcon city={c} />}
               // Fra «Alle»: klikk på én by viser bare den.
-              onClick={() =>
-                setRequired(
-                  "city",
-                  CITIES,
-                  allCities ? [c] : toggle(cities, c),
-                  defaultCities,
-                )
-              }
+              onClick={() => setCities(allCities ? [c] : toggle(cities, c))}
             >
               {t(`enums.city.${c}`)}
             </Chip>
@@ -270,20 +259,16 @@ export function FeedFilters({
               icon: INDUSTRY_ICONS[v],
             })),
           ]}
-          onAll={() =>
-            setRequired("industry", INDUSTRIES, [...INDUSTRIES], defaultIndustries)
-          }
+          onAll={() => setIndustries([...INDUSTRIES])}
           onToggle={(v) => {
             // Spring weeks vises alene, på tvers av bransjer. Nytt klikk går tilbake.
             if (v === SPRING_WEEK) {
               update({ industry: springWeek ? "" : SPRING_WEEK });
               return;
             }
-            setRequired(
-              "industry",
-              INDUSTRIES,
-              springWeek ? [v as Industry] : toggle(industries, v as Industry),
-              defaultIndustries,
+            // Fra «Alle» eller spring weeks: klikk på én bransje viser bare den, som for byene.
+            setIndustries(
+              springWeek || allIndustries ? [v as Industry] : toggle(industries, v as Industry),
             );
           }}
         />
@@ -338,7 +323,15 @@ export function FeedFilters({
             type="button"
             onClick={() => {
               setQ("");
-              update(Object.fromEntries(FILTER_KEYS.map((k) => [k, ""])));
+              update({
+                watch: "",
+                period: "",
+                deadline: "",
+                q: "",
+                city: inUrl(CITIES, [...CITIES]),
+                industry: inUrl(INDUSTRIES, [...INDUSTRIES]),
+              });
+              remember({ cities: [...CITIES], industries: [...INDUSTRIES] });
             }}
             className="inline-flex h-8 items-center gap-1 rounded-full px-2 text-[13px] text-muted hover:text-foreground"
           >

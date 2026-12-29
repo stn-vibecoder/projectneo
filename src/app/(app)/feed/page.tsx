@@ -80,9 +80,9 @@ async function FeedContent({ searchParams }: PageProps<"/feed">) {
   const t = await getTranslations();
   const viewer = await getViewer();
   const signedIn = Boolean(viewer.user);
-  // Uten valgte byer i Innstillinger vises alle byene.
+  // Sist valgte byer (huskes per bruker). Ingen valgt = alle.
   const defaultCities: City[] = viewer.cities.length > 0 ? viewer.cities : [...CITIES];
-  // Uten valgte bransjer vises alle bransjene.
+  // Sist valgte bransjer. Ingen valgt = alle.
   const defaultIndustries: Industry[] = viewer.industries.length > 0 ? viewer.industries : [...INDUSTRIES];
   const filters = parseFilters(await searchParams);
   const sort = filters.sort ?? "deadline";
@@ -96,7 +96,7 @@ async function FeedContent({ searchParams }: PageProps<"/feed">) {
       <PageHeader
         eyebrow={t("feed.eyebrow")}
         title={t("feed.title")}
-        description={t("feed.subtitle")}
+        description={t(signedIn ? "feed.subtitle" : "feed.subtitleGuest")}
         actions={
           // På mobil finnes +-knappen allerede i toppmenyen.
           signedIn && (
@@ -109,9 +109,7 @@ async function FeedContent({ searchParams }: PageProps<"/feed">) {
       />
       <FeedFilters
         cities={filters.cities ?? defaultCities}
-        defaultCities={defaultCities}
         industries={filters.industries ?? defaultIndustries}
-        defaultIndustries={defaultIndustries}
         springWeek={Boolean(filters.springWeek)}
         periods={filters.periods ?? []}
         deadline={filters.deadline ?? ""}

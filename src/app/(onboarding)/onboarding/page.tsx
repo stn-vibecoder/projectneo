@@ -22,7 +22,6 @@ async function OnboardingContent() {
           action={completeOnboarding}
           // Første versjon retter seg mot økonomistudenter.
           initial={{ ...prefs, industries: prefs.industries.length ? prefs.industries : [...DEFAULT_INDUSTRIES] }}
-          studyField={profile?.study_field ?? null}
           submitLabel={t("submit")}
         />
       </Card>

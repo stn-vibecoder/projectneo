@@ -12,7 +12,6 @@ import {
   Plus,
   Radar,
   Search,
-  Settings,
   SquareKanban,
   Table2,
 } from "lucide-react";
@@ -87,7 +86,6 @@ export function CommandPalette() {
       { key: "p-tracker", group: "pages", label: t("nav.tracker"), sub: t("palette.sheet"), href: "/tracker", icon: Table2 },
       { key: "p-board", group: "pages", label: t("nav.tracker"), sub: t("palette.board"), href: "/tracker?view=board", icon: Columns3 },
       { key: "p-sources", group: "pages", label: t("nav.sources"), href: "/sources", icon: Radar },
-      { key: "p-settings", group: "pages", label: t("nav.settings"), href: "/settings", icon: Settings },
       { key: "a-add", group: "actions", label: t("nav.addJob"), href: "/jobs/new", icon: Plus },
       { key: "a-export", group: "actions", label: t("palette.export"), href: "/tracker/export", hard: true, icon: Download },
     ];

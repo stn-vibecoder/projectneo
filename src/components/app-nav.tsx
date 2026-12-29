@@ -4,24 +4,23 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Briefcase, LayoutDashboard, Landmark, LogIn, LogOut, Plus, Radar, Search, Settings, SquareKanban } from "lucide-react";
+import { Briefcase, LayoutDashboard, Landmark, LogIn, Plus, Radar, Search, SquareKanban } from "lucide-react";
 import type { AuthMode } from "@/lib/env";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { signOut } from "@/lib/actions/auth";
+import { AccountMenu } from "@/components/account-menu";
 import { openCommandPalette } from "@/components/command-palette";
 
 /** Hvem som ser menyen. Bestemmes på serveren (se (app)/layout.tsx). */
-export type Account = { mode: AuthMode; signedIn: boolean; email: string | null; admin: boolean };
+export type Account = { mode: AuthMode; signedIn: boolean; email: string | null; name: string | null; admin: boolean };
 
-type Item = { href: string; key: "dashboard" | "feed" | "tracker" | "sources" | "settings"; icon: typeof Briefcase; adminOnly?: boolean };
+type Item = { href: string; key: "dashboard" | "feed" | "tracker" | "sources"; icon: typeof Briefcase; adminOnly?: boolean };
 const ALL_ITEMS: Item[] = [
   { href: "/dashboard", key: "dashboard", icon: LayoutDashboard },
   { href: "/feed", key: "feed", icon: Briefcase },
   { href: "/tracker", key: "tracker", icon: SquareKanban },
   { href: "/sources", key: "sources", icon: Radar, adminOnly: true },
-  { href: "/settings", key: "settings", icon: Settings },
 ];
 
 /** Kilder vises bare for administratorer. */
@@ -58,7 +57,6 @@ export function Sidebar({ account }: { account: Account }) {
   const t = useTranslations("nav");
   const items = itemsFor(account);
   const canSignIn = account.mode !== "local" && !account.signedIn;
-  const canSignOut = account.mode !== "local" && account.signedIn;
   return (
     // Flytende panel med runde hjørner, litt inn fra kanten av vinduet.
     <aside className="sticky top-3 my-3 ml-3 hidden h-[calc(100dvh-1.5rem)] w-64 shrink-0 flex-col rounded-2xl border border-sidebar-border bg-sidebar p-4 text-sidebar-foreground shadow-lg shadow-black/10 lg:flex">
@@ -81,18 +79,11 @@ export function Sidebar({ account }: { account: Account }) {
       </Suspense>
       {canSignIn && <p className="mt-4 px-3 text-xs leading-relaxed text-sidebar-muted">{t("signInHint")}</p>}
       <div className="mt-auto flex items-center justify-between gap-2 pt-4">
-        <ThemeToggle inverted />
-        {canSignOut && (
-          <form action={signOut}>
-            <button
-              type="submit"
-              title={t("signOut")}
-              aria-label={t("signOut")}
-              className="flex size-9 items-center justify-center rounded-lg text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground"
-            >
-              <LogOut className="size-4" />
-            </button>
-          </form>
+        {/* key: navnefeltet starter på nytt når navnet er endret et annet sted. */}
+        {account.signedIn ? (
+          <AccountMenu key={account.name} account={account} placement="sidebar" />
+        ) : (
+          <ThemeToggle inverted />
         )}
       </div>
     </aside>
@@ -106,8 +97,8 @@ export function MobileHeader({ account }: { account: Account }) {
     <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-sidebar-border bg-sidebar px-4 text-sidebar-foreground lg:hidden">
       <Logo inverted />
       <div className="flex items-center gap-2">
-        {/* Temavelgeren ligger under Innstillinger på mobil, så toppen holdes ren. */}
-        <ThemeToggle inverted className="max-sm:hidden" />
+        {/* Innlogget: temaet ligger i kontomenyen, så toppen holdes ren. */}
+        {!account.signedIn && <ThemeToggle inverted className="max-sm:hidden" />}
         <button
           type="button"
           onClick={openCommandPalette}
@@ -116,6 +107,7 @@ export function MobileHeader({ account }: { account: Account }) {
         >
           <Search className="size-[18px]" />
         </button>
+        {account.signedIn && <AccountMenu key={account.name} account={account} placement="header" />}
         {canSignIn ? (
           <Link href="/login" className={cn(buttonVariants({ size: "sm" }), "bg-gold text-sidebar hover:opacity-90")}>
             <LogIn />

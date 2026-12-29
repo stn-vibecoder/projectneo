@@ -106,7 +106,7 @@ Velges automatisk ut fra miljøvariabler (`authMode()` i `src/lib/env.ts`, `src/
 | Modus | Når | Hvem ser hva |
 |---|---|---|
 | **local** | Ingen Supabase-nøkler (Macen), eller `NEXT_PUBLIC_LOGIN=off` | Ingen innlogging. Én fast bruker |
-| **optional** (Vercel nå) | Supabase-nøkler finnes | Alle ser feed og stillingssider. Innlogging (Google/e-post) kreves for tracker, Oversikt, kalender, innstillinger og lagring. Hver bruker har egne data |
+| **optional** (Vercel nå) | Supabase-nøkler finnes | Alle ser feed og stillingssider. Innlogging (Google/e-post) kreves for tracker, Oversikt, kalender og lagring. Hver bruker har egne data |
 | **required** | `NEXT_PUBLIC_LOGIN=required` | Innlogging for alt. `ALLOWED_EMAILS` kan begrense hvem |
 
 - **Åpne sider:** `/feed`, `/jobs/<id>`, `/login`, `/auth/*` og `/api/cron` (se `isPublicPath`). Resten sender til `/login?next=…`, og etter innlogging kommer man tilbake dit.
@@ -196,7 +196,7 @@ Flyten: **adapter → `normalizePosting` → `storePostings` → kildestatus.**
 - `csv-import.ts`: CSV-import av en liste karrieresider. Hver rad blir enten en automatisk kilde eller en «følges manuelt»-lenke.
 - `src/config/internship-keywords.ts`: ordlistene INCLUDE/EXCLUDE (regex mot tittel): er det et internship?
 - `src/config/relevance.ts`: er det relevant for økonomer, og hvilken bransje? Her ligger også mønsteret for spring weeks. Det samme mønsteret står i migrasjonen `…29000001`; en test sjekker at de er like.
-- `reviewStoredJobs` i `store.ts` går gjennom lagrede stillinger etter hver full henting, så nye regler også gjelder gamle stillinger. Stillinger noen har i trackeren, stenges ikke.
+- `reviewStoredJobs` i `store.ts` går gjennom lagrede stillinger etter hver full henting og ved hver publisering (`scripts/db-push.ts`), så nye regler også gjelder gamle stillinger. Stillinger noen har i trackeren, stenges ikke.
 - Kildene hentes fem om gangen, men lagres én om gangen (unngår duplikater).
 
 **Når hentingen kjører:**
@@ -231,7 +231,12 @@ Flyten: **adapter → `normalizePosting` → `storePostings` → kildestatus.**
   - CSV-eksport for norsk Excel (`;` og BOM);
   - detaljside med datoer, kontakter og historikk.
 - **Kilder** (`sources`): lim inn lenke → sjekk → legg til; ferdige kilder; CSV-import; «Oppdater alle».
-- **Innstillinger:** byer og bransjer, statuser (navn, farge, rekkefølge, egne), «ikke hørt noe»-grense og tema.
+- **Ingen egen side for innstillinger** (eierens ønske, 29.12.2026: siden skal være så lett som mulig å bruke). Alt ligger der det brukes:
+  - byer og bransjer: filtrene i Stillinger, som huskes per bruker (`rememberFeedChoice`);
+  - statuser: knappen «Rediger statuser» i Søknader;
+  - «ikke hørt noe»-grensen: valget på kortet på Oversikt;
+  - navn, tema og utlogging: kontomenyen (`src/components/account-menu.tsx`).
+  - `/settings` sender videre til `/feed`.
 - **Legg til stilling** (`jobs/new`): manuell registrering, med «Hent info» fra JSON-LD/OpenGraph.
 - **Kalender:** egne hendelser, frister og neste steg. Eksport som `.ics` via `/calendar/export`.
 - **Hurtigsøk:** ⌘K / Ctrl+K (`src/components/command-palette.tsx`).
